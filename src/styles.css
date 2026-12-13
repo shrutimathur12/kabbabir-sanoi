@@ -1,0 +1,597 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@font-face {
+  font-family: "ROG Lyon";
+  src: url("./assets/fonts/rog-lyon.woff") format("woff");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-ready: var(--ready);
+
+  --font-sans: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-display: "ROG Lyon", "Inter Tight", system-ui, sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --iridium-bg: #070809;
+  --iridium-bg-secondary: #0a0b0d;
+  --iridium-panel: #111316;
+  --iridium-elevated: #17191d;
+  --iridium-text: #f5f5f5;
+  --iridium-text-secondary: #a0a3a8;
+  --iridium-text-muted: #666b73;
+  --iridium-border: rgba(255, 255, 255, 0.22);
+  --iridium-silver: #d6dce5;
+  --iridium-signal: #d91f2c;
+  --iridium-signal-bright: #ff3b4a;
+  --iridium-ready: #36d67e;
+
+  /* Live Optical Liquid Glass Tokens (calibrated for clear macOS Tahoe refraction) */
+  --glass-blur: 10px;
+  --glass-strong-blur: 14px;
+  --glass-saturate: 215%;
+  --glass-elastic: 1.05;
+  --glass-tint-alpha: 0.24;
+
+  --radius: 0.625rem;
+  --background: #070809;
+  --foreground: #f5f5f5;
+  --card: #111316;
+  --card-foreground: #f5f5f5;
+  --popover: #111316;
+  --popover-foreground: #f5f5f5;
+  --primary: #f5f5f5;
+  --primary-foreground: #070809;
+  --secondary: #17191d;
+  --secondary-foreground: #f5f5f5;
+  --muted: #111316;
+  --muted-foreground: #a0a3a8;
+  --accent: #17191d;
+  --accent-foreground: #f5f5f5;
+  --destructive: #d91f2c;
+  --destructive-foreground: #f5f5f5;
+  --border: rgba(255, 255, 255, 0.22);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: rgba(217, 31, 44, 0.55);
+  --signal: #d91f2c;
+  --ready: #36d67e;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--iridium-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--iridium-bg);
+    color: var(--iridium-text);
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--iridium-bg);
+    color: var(--iridium-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  body.iridium-custom-cursor,
+  body.iridium-custom-cursor a,
+  body.iridium-custom-cursor button {
+    cursor: none;
+  }
+
+  ::selection {
+    background: rgba(217, 31, 44, 0.34);
+    color: #ffffff;
+  }
+}
+
+@layer components {
+  /* Tier 2 — Optical Clear macOS Tahoe Liquid Glass (subtle tint so background bends visibly) */
+  .liquid-glass {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(
+        260px circle at var(--gx, 50%) var(--gy, 18%),
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.05) 44%,
+        transparent 74%
+      ),
+      linear-gradient(
+        155deg,
+        rgba(255, 255, 255, 0.12) 0%,
+        rgba(255, 255, 255, 0.03) 45%,
+        rgba(12, 14, 20, var(--glass-tint-alpha, 0.24)) 100%
+      );
+    backdrop-filter: blur(var(--glass-blur, 10px)) saturate(var(--glass-saturate, 215%))
+      brightness(1.06);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 10px)) saturate(var(--glass-saturate, 215%))
+      brightness(1.06);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
+      inset 1px 0 0 rgba(255, 255, 255, 0.22),
+      inset -1px 0 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 0 24px rgba(255, 255, 255, 0.05),
+      0 14px 36px rgba(0, 0, 0, 0.42);
+    transition:
+      box-shadow 0.28s ease,
+      border-color 0.28s ease;
+  }
+
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.1px;
+    background: linear-gradient(
+      142deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.26) 22%,
+      rgba(255, 255, 255, 0.05) 52%,
+      rgba(217, 31, 44, 0.36) 84%,
+      rgba(255, 255, 255, 0.52) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Tier 1 — Crystal macOS Window & Control Center Liquid Glass */
+  .liquid-glass-strong {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(
+        380px circle at var(--gx, 50%) var(--gy, 15%),
+        rgba(255, 255, 255, 0.24),
+        rgba(217, 31, 44, 0.065) 42%,
+        transparent 74%
+      ),
+      radial-gradient(
+        85% 75% at 50% 52%,
+        rgba(10, 12, 17, 0.38) 0%,
+        rgba(14, 16, 22, 0.16) 72%,
+        rgba(255, 255, 255, 0.06) 100%
+      );
+    backdrop-filter: blur(var(--glass-strong-blur, 14px)) saturate(225%) brightness(1.08);
+    -webkit-backdrop-filter: blur(var(--glass-strong-blur, 14px)) saturate(225%) brightness(1.08);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.68),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.28),
+      inset -1.5px 0 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.2),
+      inset 0 0 32px rgba(255, 255, 255, 0.06),
+      0 26px 70px rgba(0, 0, 0, 0.56),
+      0 6px 20px rgba(0, 0, 0, 0.38);
+    transition:
+      box-shadow 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  /* Chromium Real Optical Chromatic-Dispersion Convex Bezel Refraction */
+  html.liquid .liquid-glass-refract {
+    backdrop-filter: url(#iridium-liquid-glass) blur(calc(var(--glass-blur, 10px) * 0.65))
+      saturate(220%) contrast(1.04);
+    -webkit-backdrop-filter: url(#iridium-liquid-glass) blur(calc(var(--glass-blur, 10px) * 0.65))
+      saturate(220%) contrast(1.04);
+  }
+
+  /* High-Contrast Thick Smoked-Glass Modal & Dock Sheet Surface (100% readable over any background) */
+  .liquid-glass-modal {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(
+        420px circle at var(--gx, 50%) var(--gy, 14%),
+        rgba(255, 255, 255, 0.14),
+        rgba(217, 31, 44, 0.06) 44%,
+        transparent 74%
+      ),
+      linear-gradient(
+        165deg,
+        rgba(15, 18, 26, 0.9) 0%,
+        rgba(9, 11, 16, 0.94) 58%,
+        rgba(12, 14, 21, 0.92) 100%
+      );
+    backdrop-filter: blur(28px) saturate(210%) brightness(1.04);
+    -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.04);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.72),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.28),
+      inset -1.5px 0 0 rgba(255, 255, 255, 0.2),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.22),
+      0 36px 96px rgba(0, 0, 0, 0.82),
+      0 8px 26px rgba(0, 0, 0, 0.56);
+  }
+
+  .liquid-glass-modal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.35px;
+    background: linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(214, 226, 255, 0.3) 24%,
+      rgba(255, 255, 255, 0.08) 54%,
+      rgba(217, 31, 44, 0.48) 86%,
+      rgba(255, 255, 255, 0.58) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* Traveling Glass Lens Pill (bilalgursen GlassTabs & Lens) */
+  .liquid-glass-lens {
+    background: linear-gradient(
+      175deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.14) 48%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.26),
+      0 6px 18px rgba(0, 0, 0, 0.32),
+      0 0 18px rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(6px) saturate(210%) brightness(1.14);
+    -webkit-backdrop-filter: blur(6px) saturate(210%) brightness(1.14);
+  }
+
+  html.liquid .liquid-glass-lens {
+    backdrop-filter: url(#iridium-lens-travel) blur(3px) saturate(225%) brightness(1.14);
+    -webkit-backdrop-filter: url(#iridium-lens-travel) blur(3px) saturate(225%) brightness(1.14);
+  }
+
+  .liquid-glass-strong::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.35px;
+    background: linear-gradient(
+      148deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(214, 226, 255, 0.34) 22%,
+      rgba(255, 255, 255, 0.07) 52%,
+      rgba(217, 31, 44, 0.44) 86%,
+      rgba(255, 255, 255, 0.62) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .liquid-glass-strong::after {
+    content: "";
+    position: absolute;
+    inset: 1px 1px auto 1px;
+    height: 44%;
+    border-radius: inherit;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.03) 55%,
+      transparent 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* macOS Squircle Glass App Tile (Dock & Control Center tiles) */
+  .mac-tile {
+    background: linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.07) 52%,
+      rgba(14, 16, 22, 0.36) 100%
+    );
+    box-shadow:
+      inset 0 1.25px 0 rgba(255, 255, 255, 0.65),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+      0 6px 16px rgba(0, 0, 0, 0.42);
+  }
+
+  /* Real Grab-and-Stretch Elastic + Pointer 3D Tilt Liquid Glass Physics */
+  .liquid-pull {
+    translate: var(--pull-x, 0px) var(--pull-y, 0px);
+    scale: var(--pull-sx, 1) var(--pull-sy, 1);
+    transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transform-origin: center center;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: translate, scale, transform;
+  }
+
+  .liquid-pull[data-pulling="true"] {
+    cursor: grabbing;
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.82),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.26),
+      inset 0 0 38px rgba(217, 31, 44, 0.14),
+      0 36px 86px rgba(0, 0, 0, 0.68),
+      0 0 32px rgba(217, 31, 44, 0.2);
+  }
+
+  /* Squishy Liquid-Glass Jelly Interactions for buttons & chips */
+  .liquid-squish {
+    transition:
+      transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.28s ease,
+      border-color 0.28s ease;
+    transform-origin: center center;
+  }
+
+  .liquid-squish:hover {
+    transform: translateY(-2px) scaleX(1.028) scaleY(0.98);
+  }
+
+  .liquid-squish:active {
+    transform: translateY(1px) scaleX(0.94) scaleY(1.056) !important;
+    transition-duration: 0.1s;
+  }
+
+  /* GALLOP-inspired Giant Outlined Display Wordmark */
+  .display-outlined {
+    color: transparent;
+    -webkit-text-stroke: 1.75px rgba(245, 245, 245, 0.46);
+    text-stroke: 1.75px rgba(245, 245, 245, 0.46);
+    transition:
+      color 0.35s ease,
+      -webkit-text-stroke-color 0.35s ease,
+      text-shadow 0.35s ease;
+  }
+
+  .display-outlined:hover {
+    color: rgba(217, 31, 44, 0.16);
+    -webkit-text-stroke-color: rgba(255, 59, 74, 0.94);
+    text-shadow: 0 0 42px rgba(217, 31, 44, 0.32);
+  }
+
+  /* macOS Control Center Glossy Pill Range Slider */
+  .mac-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    outline: none;
+  }
+
+  .mac-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e4e8f0 70%, #bcc4d4 100%);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 2px 10px rgba(0, 0, 0, 0.55),
+      inset 0 1px 1px rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .mac-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+  }
+}
+
+/* Continuous brand ticker */
+@keyframes iridium-ticker {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes iridium-ticker-rev {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.iridium-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: iridium-ticker 22s linear infinite;
+  will-change: transform;
+}
+
+.iridium-ticker-track-rev {
+  display: flex;
+  width: max-content;
+  animation: iridium-ticker-rev 26s linear infinite;
+  will-change: transform;
+}
+
+.iridium-ticker-wrap:hover .iridium-ticker-track,
+.iridium-ticker-wrap:hover .iridium-ticker-track-rev {
+  animation-play-state: paused;
+}
+
+/* SVG stroke trace animation for Intro Mark & Wordmark */
+@keyframes iridium-svg-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes iridium-svg-fill {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes iridium-scan-sweep {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+.intro-trace-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: iridium-svg-trace 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-trace-letter {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: iridium-svg-trace 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+
+.intro-solid-fill {
+  opacity: 0;
+  animation: iridium-svg-fill 0.42s ease 0.56s forwards;
+}
+
+.intro-scan-bar {
+  animation: iridium-scan-sweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes signal-bar-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.98;
+  }
+}
+
+.signal-wave-bar {
+  transform-origin: bottom;
+  animation: signal-bar-pulse 1.9s ease-in-out infinite;
+}
+
+@keyframes iridium-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.iridium-caret {
+  animation: iridium-caret-blink 1s steps(2, start) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .iridium-ticker-track,
+  .iridium-ticker-track-rev {
+    animation: none;
+  }
+
+  .liquid-squish:hover,
+  .liquid-squish:active {
+    transform: none !important;
+  }
+
+  .liquid-pull {
+    translate: 0px 0px !important;
+    scale: 1 1 !important;
+  }
+
+  .intro-trace-path,
+  .intro-trace-letter {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .intro-solid-fill {
+    opacity: 1;
+    animation: none;
+  }
+
+  .intro-scan-bar,
+  .signal-wave-bar,
+  .iridium-caret {
+    animation: none;
+  }
+}
