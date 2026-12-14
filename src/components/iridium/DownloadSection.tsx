@@ -53,6 +53,7 @@ export function DownloadSection({ onOpenDownload }: DownloadSectionProps) {
                 icon={<Download className="size-4" />}
                 onClick={onOpenDownload}
                 tone="light"
+                deployEffect
               />
             </div>
 

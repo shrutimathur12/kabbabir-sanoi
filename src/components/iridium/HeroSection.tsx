@@ -18,6 +18,8 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
   const prefersReduced = useReducedMotion();
   const [shattered, setShattered] = useState(false);
   const [introRevealed, setIntroRevealed] = useState(false);
+  const [wordmarkLit, setWordmarkLit] = useState(false);
+  const [wordmarkSpot, setWordmarkSpot] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
 
   const { scrollY } = useScroll();
   const rawWordmarkX = useTransform(scrollY, [0, 800], [0, -68]);
@@ -48,6 +50,8 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
     { text: "LIMITS.", accent: false },
   ];
 
+  const wordmarkChars = ["I", "R", "I", "D", "I", "U", "M"] as const;
+
   return (
     <section
       id="top"
@@ -73,12 +77,24 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
             <span className="text-[#D6DCE5]">KINETIC WORKSPACE</span>
           </motion.div>
 
-          {/* Giant Scroll-Linked Outlined Display Wordmark with Left-to-Right Intro Wipe */}
+          {/* Giant Scroll-Linked Outlined Display Wordmark with Hover Light-Up & Reverse Dim */}
           <motion.div
             initial={prefersReduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
             style={prefersReduced ? {} : { x: wordmarkX, skewX: wordmarkSkew }}
+            onPointerEnter={() => {
+              setWordmarkLit(true);
+              window.dispatchEvent(new CustomEvent("iridium:scene-pulse"));
+            }}
+            onPointerMove={(e) => {
+              if (e.pointerType === "touch") return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+              const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+              setWordmarkSpot({ x, y });
+            }}
+            onPointerLeave={() => setWordmarkLit(false)}
             onClick={() => {
               window.dispatchEvent(new CustomEvent("iridium:scene-pulse"));
               window.dispatchEvent(
@@ -87,18 +103,43 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
                 }),
               );
             }}
-            className="mb-2 cursor-pointer select-none will-change-transform"
+            className={`relative mb-2 inline-block cursor-pointer select-none will-change-transform ${
+              wordmarkLit ? "iridium-wordmark-lit" : ""
+            }`}
           >
+            {/* Soft backlighting halo that fades in smoothly when hovered and out when unhovered */}
             <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-6 -inset-y-3 -z-10 rounded-full blur-2xl transition-opacity duration-400"
+              style={{
+                opacity: wordmarkLit ? 0.9 : 0,
+                background: `radial-gradient(240px circle at ${wordmarkSpot.x.toFixed(1)}% ${wordmarkSpot.y.toFixed(1)}%, rgba(255, 72, 88, 0.42), rgba(217, 31, 44, 0.14) 52%, transparent 78%)`,
+              }}
+            />
+
+            <span
+              aria-label="IRIDIUM"
               className="display-outlined block font-display text-[clamp(3.2rem,9.4vw,6.8rem)] font-black leading-[0.84] tracking-[0.04em] transition-[clip-path] duration-600 ease-[cubic-bezier(0.65,0,0.35,1)]"
               style={{
                 clipPath:
                   prefersReduced || introRevealed
-                    ? "inset(-6% -2% -6% 0%)"
-                    : "inset(-6% 100% -6% 0%)",
+                    ? "inset(-10% -4% -10% -2%)"
+                    : "inset(-10% 100% -10% -2%)",
               }}
             >
-              IRIDIUM
+              {wordmarkChars.map((ch, idx) => (
+                <span
+                  key={`${ch}-${idx}`}
+                  className="iridium-glyph"
+                  style={{
+                    transitionDelay: wordmarkLit
+                      ? `${idx * 26}ms`
+                      : `${(wordmarkChars.length - 1 - idx) * 20}ms`,
+                  }}
+                >
+                  {ch}
+                </span>
+              ))}
             </span>
           </motion.div>
 
@@ -220,6 +261,7 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
               icon={<Download className="size-4" />}
               onClick={onOpenDownload}
               tone="light"
+              deployEffect
             />
 
             <a

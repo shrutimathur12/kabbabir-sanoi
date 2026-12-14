@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Download, Menu, X } from "lucide-react";
 import { MeteorMark } from "./MeteorMark";
-import { GlassSlideToConfirm } from "./LiquidGlassUI";
+import { GlassActionButton, GlassSlideToConfirm } from "./LiquidGlassUI";
 
 interface FloatingNavProps {
   onOpenDownload: () => void;
@@ -114,14 +114,16 @@ export function FloatingNav({ onOpenDownload }: FloatingNavProps) {
               : "radial-gradient(280px circle at var(--nav-mx, 50%) var(--nav-my, 50%), rgba(217,31,44,0.08), transparent 68%)",
           }}
         >
-          {/* Zone 1: Brand Lockup */}
+          {/* Zone 1: Brand Lockup with Hover Light-Up */}
           <a
             href="#top"
-            className="relative z-10 flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[#F5F5F5] transition-opacity hover:opacity-90"
+            className="group relative z-10 flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[#F5F5F5] transition-all duration-300"
             aria-label="Iridium home"
           >
             <MeteorMark compact />
-            <span className="font-display text-sm font-bold tracking-[0.2em]">IRIDIUM</span>
+            <span className="font-display text-sm font-bold tracking-[0.2em] transition-all duration-300 group-hover:text-[#FFFFFF] group-hover:[text-shadow:0_0_18px_rgba(255,59,74,0.85),0_0_32px_rgba(255,255,255,0.45)]">
+              IRIDIUM
+            </span>
           </a>
 
           {/* Zone 2: Clean Single-Line Links with Spring Overshoot Active Thumb */}
@@ -173,14 +175,16 @@ export function FloatingNav({ onOpenDownload }: FloatingNavProps) {
               />
             </div>
 
-            <button
-              type="button"
-              onClick={onOpenDownload}
-              className="liquid-squish hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#F5F5F5]/95 px-4 py-2 text-xs font-semibold text-[#070809] shadow-[0_6px_18px_rgba(0,0,0,0.28)] transition hover:bg-[#D91F2C] hover:text-white sm:inline-flex"
-            >
-              <Download className="size-3.5" />
-              Download
-            </button>
+            <div className="hidden sm:flex">
+              <GlassActionButton
+                size="sm"
+                tone="light"
+                deployEffect
+                label="Download"
+                icon={<Download className="size-3.5" />}
+                onClick={onOpenDownload}
+              />
+            </div>
 
             <button
               type="button"
@@ -216,18 +220,17 @@ export function FloatingNav({ onOpenDownload }: FloatingNavProps) {
                 <span>{item.label}</span>
               </a>
             ))}
-            <div className="mt-2 border-t border-white/10 pt-3">
-              <button
-                type="button"
+            <div className="mt-2 flex justify-center border-t border-white/10 pt-3">
+              <GlassActionButton
+                deployEffect
+                tone="light"
+                label="Download for Windows"
+                icon={<Download className="size-4" />}
                 onClick={() => {
                   setMobileOpen(false);
                   onOpenDownload();
                 }}
-                className="liquid-squish flex w-full items-center justify-center gap-2 rounded-xl bg-[#F5F5F5] px-4 py-3 text-sm font-semibold text-[#070809] transition hover:bg-[#D91F2C] hover:text-white"
-              >
-                <Download className="size-4" />
-                Download for Windows
-              </button>
+              />
             </div>
           </nav>
         </div>

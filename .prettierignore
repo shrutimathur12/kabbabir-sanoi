@@ -1,5 +1,9 @@
 node_modules
 dist
+dist-edgeone
+assets
+index.html
+404.html
 .output
 .vinxi
 pnpm-lock.yaml

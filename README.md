@@ -1,6 +1,6 @@
 # Iridium Executor Hub
 
-here is a html file from a website and here are a few more websites https://voltbz.net/  https://robloxexecutors.com/ https://getvelocity.llc/   make a website like these for a executor called iridium and make it very good
+here is a html file from a website and here are a few more websites https://voltbz.net/ https://robloxexecutors.com/ https://getvelocity.llc/ make a website like these for a executor called iridium and make it very good
 
 This project was built with [Lovable](https://lovable.dev).
 

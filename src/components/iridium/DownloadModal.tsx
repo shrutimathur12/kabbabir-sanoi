@@ -24,7 +24,7 @@ export function DownloadModal({ open, onClose }: DownloadModalProps) {
     window.open("https://work.ink/33yZ/iridium-download", "_blank", "noopener,noreferrer");
     window.setTimeout(() => {
       onClose();
-    }, 600);
+    }, 820);
   };
 
   return (
@@ -124,6 +124,7 @@ export function DownloadModal({ open, onClose }: DownloadModalProps) {
                   label="Continue to download"
                   confirmedLabel="Opening download..."
                   onConfirm={handleConfirmDownload}
+                  immediateConfirm
                   className="w-full sm:w-[260px]"
                 />
               </div>

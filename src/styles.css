@@ -388,21 +388,52 @@
     transition-duration: 0.1s;
   }
 
-  /* GALLOP-inspired Giant Outlined Display Wordmark */
+  /* Interactive Lit-on-Hover Giant Display Wordmark (lights smoothly & reverses on leave) */
   .display-outlined {
     color: transparent;
-    -webkit-text-stroke: 1.75px rgba(245, 245, 245, 0.46);
-    text-stroke: 1.75px rgba(245, 245, 245, 0.46);
+    -webkit-text-stroke: 1.75px rgba(245, 245, 245, 0.48);
+    text-stroke: 1.75px rgba(245, 245, 245, 0.48);
     transition:
-      color 0.35s ease,
-      -webkit-text-stroke-color 0.35s ease,
-      text-shadow 0.35s ease;
+      color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      -webkit-text-stroke-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      text-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .display-outlined:hover {
-    color: rgba(217, 31, 44, 0.16);
-    -webkit-text-stroke-color: rgba(255, 59, 74, 0.94);
-    text-shadow: 0 0 42px rgba(217, 31, 44, 0.32);
+  .iridium-wordmark-lit .display-outlined {
+    -webkit-text-stroke-color: rgba(255, 198, 204, 0.92);
+    text-shadow:
+      0 0 28px rgba(217, 31, 44, 0.48),
+      0 0 64px rgba(255, 255, 255, 0.16);
+  }
+
+  .iridium-glyph {
+    display: inline-block;
+    color: transparent;
+    -webkit-text-stroke: 1.75px rgba(245, 245, 245, 0.48);
+    transition:
+      transform 0.46s cubic-bezier(0.28, 1.35, 0.45, 1),
+      color 0.38s ease,
+      -webkit-text-stroke-color 0.38s ease,
+      text-shadow 0.38s ease;
+  }
+
+  .iridium-wordmark-lit .iridium-glyph {
+    color: rgba(255, 244, 245, 0.22);
+    -webkit-text-stroke-color: rgba(255, 86, 100, 0.98);
+    text-shadow:
+      0 0 22px rgba(217, 31, 44, 0.65),
+      0 0 48px rgba(255, 59, 74, 0.38);
+    transform: translate3d(0, -4px, 0) scale(1.03);
+  }
+
+  .iridium-glyph:hover {
+    color: rgba(255, 255, 255, 0.88) !important;
+    -webkit-text-stroke-color: #ffffff !important;
+    text-shadow:
+      0 0 32px rgba(255, 255, 255, 0.72),
+      0 0 56px rgba(217, 31, 44, 0.85) !important;
+    transform: translate3d(0, -8px, 0) scale(1.08) !important;
   }
 
   /* macOS Control Center Glossy Pill Range Slider */
@@ -593,5 +624,12 @@
   .signal-wave-bar,
   .iridium-caret {
     animation: none;
+  }
+
+  .iridium-glyph,
+  .iridium-wordmark-lit .iridium-glyph,
+  .iridium-glyph:hover {
+    transform: none !important;
+    transition-delay: 0ms !important;
   }
 }

@@ -252,9 +252,16 @@ export function LiquidGlassFilters({
           />
         </filter>
 
-        {/* 3. Gooey Liquid Droplet Merge Filter (bilalgursen/liquid-glass Merge verb) */}
-        <filter id="iridium-gooey">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+        {/* 3. Gooey Liquid Droplet Merge Filter (liquidglass.onemorethink.dev Merge / Deploy verb) */}
+        <filter
+          id="iridium-gooey"
+          x="-40%"
+          y="-60%"
+          width="180%"
+          height="220%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
           <feColorMatrix
             in="blur"
             mode="matrix"

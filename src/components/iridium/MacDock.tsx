@@ -3,16 +3,18 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Activity,
   AppWindow,
+  Check,
   Compass,
   Download,
   Layers,
+  Loader2,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   X,
 } from "lucide-react";
 import type { SceneMood } from "./CinematicScene";
-import { GlassSlideToConfirm } from "./LiquidGlassUI";
+import { GlassSlideToConfirm, triggerLiquidDeployEffect } from "./LiquidGlassUI";
 
 interface MacDockProps {
   mood: SceneMood;
@@ -52,9 +54,39 @@ export function MacDock({
   const [elastic, setElastic] = useState(DEFAULT_ELASTIC);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pointerX, setPointerX] = useState<number | null>(null);
+  const [dockDownloadStage, setDockDownloadStage] = useState<
+    "idle" | "merging" | "flashing" | "settled"
+  >("idle");
+  const dockDeployTimersRef = useRef<number[]>([]);
 
   const dockRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLElement | null>>([]);
+
+  useEffect(() => {
+    return () => {
+      dockDeployTimersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  const triggerDockDownload = (el?: HTMLElement | null) => {
+    if (prefersReduced) {
+      window.dispatchEvent(new CustomEvent("iridium:scene-pulse"));
+      onOpenDownload();
+      return;
+    }
+    if (dockDownloadStage !== "idle") return;
+    dockDeployTimersRef.current.forEach((id) => window.clearTimeout(id));
+    dockDeployTimersRef.current = [];
+    setDockDownloadStage("merging");
+    const t1 = window.setTimeout(() => {
+      setDockDownloadStage("flashing");
+      triggerLiquidDeployEffect(el ?? itemRefs.current[7]);
+    }, 220);
+    const t2 = window.setTimeout(() => setDockDownloadStage("settled"), 440);
+    const t3 = window.setTimeout(() => onOpenDownload(), 580);
+    const t4 = window.setTimeout(() => setDockDownloadStage("idle"), 1550);
+    dockDeployTimersRef.current.push(t1, t2, t3, t4);
+  };
 
   useEffect(() => {
     const root = document.documentElement;
@@ -168,12 +200,24 @@ export function MacDock({
     },
     {
       key: "download",
-      label: "Download Iridium",
-      icon: <Download className="size-4.5" />,
+      label:
+        dockDownloadStage === "merging"
+          ? "Preparing..."
+          : dockDownloadStage === "flashing" || dockDownloadStage === "settled"
+            ? "Notice Ready"
+            : "Download Iridium",
+      icon:
+        dockDownloadStage === "merging" ? (
+          <Loader2 className="size-4.5 animate-spin" />
+        ) : dockDownloadStage === "flashing" || dockDownloadStage === "settled" ? (
+          <Check className="size-4.5 stroke-[2.5]" />
+        ) : (
+          <Download className="size-4.5" />
+        ),
       active: false,
       accent: true,
       tint: "text-[#070809]",
-      onClick: onOpenDownload,
+      onClick: () => triggerDockDownload(itemRefs.current[7]),
     },
   ];
 
@@ -392,36 +436,101 @@ export function MacDock({
                   </span>
                 )}
 
-                <button
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  onClick={item.onClick}
-                  onPointerEnter={() => setHoveredIdx(idx)}
-                  onPointerLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
-                  aria-label={item.label}
-                  className={`relative flex size-10 items-center justify-center rounded-[14px] transition-[background-color,color,transform] duration-150 ease-out sm:size-11 ${
-                    item.accent
-                      ? "bg-[#F5F5F5] text-[#070809] shadow-[0_6px_20px_rgba(217,31,44,0.28)] hover:bg-[#D91F2C] hover:text-white"
-                      : item.active
-                        ? "liquid-glass-lens text-white"
-                        : `mac-tile ${item.tint} hover:brightness-115`
-                  } ${idx === 2 || idx === 3 ? "hidden sm:flex" : "flex"}`}
-                  style={getScaleStyle(idx)}
-                >
-                  {item.icon}
-                  {item.active && !item.accent && (
+                {isDownloadItem ? (
+                  <button
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    onClick={item.onClick}
+                    onPointerEnter={() => setHoveredIdx(idx)}
+                    onPointerLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                    aria-label={item.label}
+                    className="relative flex items-center focus:outline-none"
+                    style={getScaleStyle(idx)}
+                  >
+                    {/* Gooey silhouette layer fusing squircle button + detached droplet */}
                     <span
                       aria-hidden="true"
-                      className="absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_6px_#ffffff]"
-                    />
-                  )}
-                </button>
+                      className="pointer-events-none relative flex items-center"
+                      style={{ filter: "url(#iridium-gooey)" }}
+                    >
+                      <span
+                        className={`flex size-10 items-center justify-center rounded-[14px] transition-[background-color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.28,1.35,0.4,1)] sm:size-11 ${
+                          dockDownloadStage === "flashing"
+                            ? "scale-[1.18] bg-[#30D1FF] shadow-[0_0_24px_rgba(48,209,255,0.75)]"
+                            : dockDownloadStage === "settled"
+                              ? "scale-100 bg-[#0E66EC] shadow-[0_4px_16px_rgba(14,102,236,0.5)]"
+                              : dockDownloadStage === "merging"
+                                ? "scale-x-105 scale-y-95 bg-[#1890FF]"
+                                : "bg-[#F5F5F5]"
+                        }`}
+                      />
+                      <span
+                        className={`size-3.5 shrink-0 rounded-full transition-[background-color,transform] duration-400 ease-[cubic-bezier(0.32,1.35,0.4,1)] ${
+                          dockDownloadStage === "flashing"
+                            ? "bg-[#30D1FF]"
+                            : dockDownloadStage === "settled"
+                              ? "bg-[#0E66EC]"
+                              : dockDownloadStage === "merging"
+                                ? "bg-[#1890FF]"
+                                : "bg-[#F5F5F5]"
+                        }`}
+                        style={{
+                          marginLeft: "7px",
+                          transform:
+                            dockDownloadStage !== "idle"
+                              ? "translate3d(-26px, 0, 0) scale(0.72)"
+                              : hoveredIdx === idx
+                                ? "translate3d(3px, 0, 0) scale(1.1)"
+                                : "translate3d(0, 0, 0) scale(1)",
+                        }}
+                      />
+                    </span>
 
-                {/* Expandable Slide to download right beside the download button on the dockbar */}
+                    {/* Crisp unblurred icon overlay */}
+                    <span
+                      className={`pointer-events-none absolute top-0 left-0 flex size-10 items-center justify-center rounded-[14px] transition-[color,transform] duration-300 ease-[cubic-bezier(0.28,1.35,0.4,1)] sm:size-11 ${
+                        dockDownloadStage === "flashing"
+                          ? "scale-[1.18] text-white"
+                          : dockDownloadStage === "settled" || dockDownloadStage === "merging"
+                            ? "scale-100 text-white"
+                            : "text-[#070809]"
+                      }`}
+                    >
+                      {item.icon}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    onClick={item.onClick}
+                    onPointerEnter={() => setHoveredIdx(idx)}
+                    onPointerLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                    aria-label={item.label}
+                    className={`relative flex size-10 items-center justify-center rounded-[14px] transition-[background-color,color,transform] duration-150 ease-out sm:size-11 ${
+                      item.active
+                        ? "liquid-glass-lens text-white"
+                        : `mac-tile ${item.tint} hover:brightness-115`
+                    } ${idx === 2 || idx === 3 ? "hidden sm:flex" : "flex"}`}
+                    style={getScaleStyle(idx)}
+                  >
+                    {item.icon}
+                    {item.active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_6px_#ffffff]"
+                      />
+                    )}
+                  </button>
+                )}
+
+                {/* Slide to download right beside the download button on the dockbar */}
                 {isDownloadItem && (
-                  <div className="flex items-center pl-1.5">
+                  <div className="flex items-center pl-1">
                     <GlassSlideToConfirm
                       compact
                       label="Slide to download"

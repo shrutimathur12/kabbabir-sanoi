@@ -556,21 +556,26 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
-    const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
+    const envTarget = pmremGenerator.fromScene(roomEnv, 0.016);
     scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.52;
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // Warm/cool studio rig + strong crimson planetary backlight
-    const hemiLight = new THREE.HemisphereLight("#ffccd2", "#111622", 0.65);
+    // Soft white-blue top-left studio key light (Facet glass rim & sheen) + crimson meteoroid rig
+    const hemiLight = new THREE.HemisphereLight("#dce8ff", "#0c0e14", 0.56);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight("#fff5f5", 3.2);
-    keyLight.position.set(5.5, 6.2, 5.0);
+    const studioKeyLight = new THREE.DirectionalLight("#ddeaff", 3.4);
+    studioKeyLight.position.set(-5.2, 5.6, 6.0);
+    scene.add(studioKeyLight);
+
+    const keyLight = new THREE.DirectionalLight("#fff2f2", 2.2);
+    keyLight.position.set(5.5, 5.2, 4.6);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight("#ff2c3d", 2.8);
-    rimLight.position.set(-5.2, 2.2, -4.4);
+    const rimLight = new THREE.DirectionalLight("#ff2c3d", 2.6);
+    rimLight.position.set(-5.2, 1.8, -4.4);
     scene.add(rimLight);
 
     const accentLight = new THREE.PointLight(MOOD_COLORS[moodRef.current].accent, 4.4, 22, 1.45);
@@ -853,7 +858,7 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
     artifactRoot.add(comaPoints);
 
     // =========================================================================
-    // 2. FACET-STYLE 5-SHARD THICK SMOKED-GLASS PANE (Live Cut Pattern)
+    // 2. FACET-STYLE 5-SHARD SEE-THROUGH SMOKED-GLASS PANE (Live Cut Pattern)
     // =========================================================================
     const glassStage = new THREE.Group();
     glassStage.position.set(0, 0, -4.65);
@@ -862,14 +867,13 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
     interface BgShardRuntime {
       def: FacetCellDef;
       mesh: THREE.Mesh;
-      wire: THREE.LineSegments;
       mat: THREE.MeshPhysicalMaterial;
-      wireMat: THREE.LineBasicMaterial;
       uniforms: {
         uMouse: { value: THREE.Vector2 };
         uHover: { value: number };
         uAccent: { value: THREE.Color };
         uPulse: { value: number };
+        uGlowRadius: { value: number };
       };
       baseX: number;
       baseY: number;
@@ -883,11 +887,11 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
     }
 
     const bgShards: BgShardRuntime[] = [];
-    let glassSlabW = 5.4;
-    let glassSlabH = 3.1;
-    let glassScaleS = 0.31;
+    let glassSlabW = 4.9;
+    let glassSlabH = 2.8;
+    let glassScaleS = 0.9;
 
-    const initialPolys = computeFacetPolygons(glassSlabW, glassSlabH, 0, 0, 0, false, 0.068);
+    const initialPolys = computeFacetPolygons(glassSlabW, glassSlabH, 0, 0, 0, false, 0.064);
 
     for (let i = 0; i < FACET_CELL_DEFS.length; i++) {
       const def = FACET_CELL_DEFS[i]!;
@@ -900,27 +904,28 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
         uHover: { value: 0 },
         uAccent: coreUniforms.uAccent,
         uPulse: coreUniforms.uPulse,
+        uGlowRadius: { value: 0.95 },
       };
 
       const shardMat = trackMat(
         new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color("#17171b"),
-          roughness: 0.34,
-          metalness: 0.08,
-          clearcoat: 0.74,
-          clearcoatRoughness: 0.1,
-          specularIntensity: 0.78,
+          color: new THREE.Color("#1f212a"),
+          roughness: 0.18,
+          metalness: 0.06,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.07,
+          specularIntensity: 1.0,
+          specularColor: new THREE.Color("#e8f0ff"),
           iridescence: 0.55,
           iridescenceIOR: 1.3,
           iridescenceThicknessMinimum: 250,
           iridescenceThicknessMaximum: 650,
-          transmission: softwareGl ? 0 : 0.38,
-          thickness: 0.35,
-          ior: 1.5,
-          envMapIntensity: 1.15,
+          envMapIntensity: 1.25,
           transparent: true,
-          opacity: 0.44,
+          opacity: 0.17,
           depthWrite: false,
+          side: THREE.FrontSide,
+          fog: false,
         }),
       );
 
@@ -929,17 +934,23 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
         shader.uniforms["uHover"] = shardUniforms.uHover;
         shader.uniforms["uAccent"] = shardUniforms.uAccent;
         shader.uniforms["uPulse"] = shardUniforms.uPulse;
+        shader.uniforms["uGlowRadius"] = shardUniforms.uGlowRadius;
 
         shader.vertexShader = shader.vertexShader
           .replace(
             "#include <common>",
             `#include <common>
-             varying vec3 vLocalGlassPos;`,
+             varying vec3 vLocalGlassPos;
+             varying vec3 vShardNormalView;
+             varying vec3 vShardViewPos;`,
           )
           .replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
-             vLocalGlassPos = position;`,
+             vLocalGlassPos = position;
+             vShardNormalView = normalize(normalMatrix * objectNormal);
+             vec4 shardMvPos = modelViewMatrix * vec4(transformed, 1.0);
+             vShardViewPos = -shardMvPos.xyz;`,
           );
 
         shader.fragmentShader = shader.fragmentShader
@@ -950,41 +961,41 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
              uniform float uHover;
              uniform vec3 uAccent;
              uniform float uPulse;
-             varying vec3 vLocalGlassPos;`,
+             uniform float uGlowRadius;
+             varying vec3 vLocalGlassPos;
+             varying vec3 vShardNormalView;
+             varying vec3 vShardViewPos;`,
           )
           .replace(
             "#include <emissivemap_fragment>",
             `#include <emissivemap_fragment>
-             float mDist = length(vLocalGlassPos.xy - uMouse);
-             float lavenderFlare = exp(-mDist * mDist * 1.6) * (0.18 + uHover * 0.62 + uPulse * 0.35);
-             vec3 sheenTint = mix(vec3(0.42, 0.37, 0.62), uAccent, 0.28);
-             totalEmissiveRadiance += sheenTint * lavenderFlare;`,
+             float mDist = length(vLocalGlassPos.xy - uMouse) / max(0.25, uGlowRadius);
+             float lavenderFlare = exp(-1.6 * mDist * mDist) * (0.16 + uHover * 0.45 + uPulse * 0.28);
+             vec3 sheenTint = mix(vec3(0.42, 0.37, 0.62), uAccent, 0.18);
+             float ndotv = clamp(abs(dot(normalize(vShardNormalView), normalize(vShardViewPos))), 0.0, 1.0);
+             float rimFresnel = pow(1.0 - ndotv, 2.8);
+             vec3 rimColor = mix(vec3(0.76, 0.83, 0.98), vec3(0.72, 0.64, 0.98), uHover);
+             totalEmissiveRadiance += sheenTint * lavenderFlare + rimColor * rimFresnel * (0.34 + uHover * 0.36);`,
+          )
+          .replace(
+            "#include <opaque_fragment>",
+            `#include <opaque_fragment>
+             float glassNdotV = clamp(abs(dot(normalize(vShardNormalView), normalize(vShardViewPos))), 0.0, 1.0);
+             float glassFresnel = pow(1.0 - glassNdotV, 2.4);
+             gl_FragColor.a = clamp(diffuseColor.a * (0.58 + glassFresnel * 2.6) + glassFresnel * 0.46, 0.09, 0.86);`,
           );
       };
 
       const shardMesh = new THREE.Mesh(geo, shardMat);
       shardMesh.position.set(cx, cy, 0);
+      shardMesh.renderOrder = 20;
       shardMesh.userData["shardIdx"] = i;
       glassStage.add(shardMesh);
-
-      const edgeGeo = trackGeo(new THREE.EdgesGeometry(geo, 18));
-      const wireMat = trackMat(
-        new THREE.LineBasicMaterial({
-          color: "#e6ebf5",
-          transparent: true,
-          opacity: 0.32,
-        }),
-      );
-      const wire = new THREE.LineSegments(edgeGeo, wireMat);
-      wire.scale.setScalar(1.002);
-      shardMesh.add(wire);
 
       bgShards.push({
         def,
         mesh: shardMesh,
-        wire,
         mat: shardMat,
-        wireMat,
         uniforms: shardUniforms,
         baseX: cx,
         baseY: cy,
@@ -1191,22 +1202,18 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
         portrait,
         0.072 * glassScaleS,
       );
-      const cornerR = 0.22 * glassScaleS;
-      const depth = 0.24 * glassScaleS;
-      const bevel = 0.055 * glassScaleS;
+      const cornerR = 0.095 * glassScaleS;
+      const depth = 0.105 * glassScaleS;
+      const bevel = 0.022 * glassScaleS;
 
       for (let i = 0; i < bgShards.length; i++) {
         const sh = bgShards[i]!;
         const oldGeo = sh.mesh.geometry;
-        const oldEdge = sh.wire.geometry;
         const { geo, cx, cy } = buildRoundedShardGeometry(polys[i]!, cornerR, depth, bevel);
-        const edgeGeo = new THREE.EdgesGeometry(geo, 18);
         sh.mesh.geometry = geo;
-        sh.wire.geometry = edgeGeo;
         sh.baseX = cx;
         sh.baseY = cy;
         oldGeo.dispose();
-        oldEdge.dispose();
       }
     };
 
@@ -1218,9 +1225,13 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
       renderer.setSize(w, h, false);
       const viewHalfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * 4.65;
       const viewHalfW = viewHalfH * camera.aspect;
-      glassSlabW = viewHalfW * 1.92;
-      glassSlabH = viewHalfH * 1.88;
-      glassScaleS = Math.min(glassSlabW, glassSlabH) / 3.1;
+      const isPhone = w < 640;
+      glassSlabW = viewHalfW * 2 * (isPhone ? 0.92 : 0.89);
+      glassSlabH = viewHalfH * 2 * (isPhone ? 0.9 : 0.83);
+      glassScaleS = Math.min(glassSlabW, glassSlabH) / 2.8;
+      for (const sh of bgShards) {
+        sh.uniforms.uGlowRadius.value = 0.92 * glassScaleS;
+      }
       glassStage.scale.set(1, 1, 1);
       rebuildShardMeshes(0, 0, 0);
       updateScroll();
@@ -1475,16 +1486,18 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
           targetTipY = THREE.MathUtils.clamp(hitLocal.x * 0.16, -0.24, 0.24);
           targetTipX = THREE.MathUtils.clamp(-hitLocal.y * 0.16, -0.24, 0.24);
         } else {
-          sh.uniforms.uMouse.value.set(smoothPointerX * 1.4, smoothPointerY * 1.0);
+          hitLocal.set(smoothPointerX * (glassSlabW * 0.5), smoothPointerY * (glassSlabH * 0.5), 0);
+          glassStage.localToWorld(hitLocal);
+          sh.mesh.worldToLocal(hitLocal);
+          sh.uniforms.uMouse.value.set(hitLocal.x, hitLocal.y);
         }
 
         sh.tipX += (targetTipX - sh.tipX) * 0.16;
         sh.tipY += (targetTipY - sh.tipY) * 0.16;
         sh.uniforms.uHover.value = sh.hoverSmooth;
         sh.mat.iridescence = 0.55 + sh.hoverSmooth * 0.45;
-        sh.mat.envMapIntensity = 1.05 + sh.hoverSmooth * 0.9;
-        sh.mat.opacity = lerp(0.42, 0.72, shatterMix) + sh.hoverSmooth * 0.14;
-        sh.wireMat.opacity = lerp(0.28, 0.64, shatterMix) + sh.hoverSmooth * 0.42;
+        sh.mat.envMapIntensity = 1.2 + sh.hoverSmooth * 0.95;
+        sh.mat.opacity = lerp(0.16, 0.25, shatterMix) + sh.hoverSmooth * 0.08;
 
         const drift = reducedMotion ? 0 : elapsedSec * 0.45 + sh.def.phase;
         const hoverShiftX = Math.sin(drift * 0.7) * 0.08 * shatterMix;
@@ -1572,7 +1585,6 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
         envTarget.dispose();
         bgShards.forEach((sh) => {
           sh.mesh.geometry.dispose();
-          sh.wire.geometry.dispose();
         });
         geometries.forEach((g) => g.dispose());
         materials.forEach((m) => m.dispose());
@@ -1601,7 +1613,6 @@ export function CinematicScene({ mood = "crimson" }: { mood?: SceneMood }) {
       envTarget.dispose();
       bgShards.forEach((sh) => {
         sh.mesh.geometry.dispose();
-        sh.wire.geometry.dispose();
       });
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
