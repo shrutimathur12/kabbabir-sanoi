@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Download, Menu, X } from "lucide-react";
 import { MeteorMark } from "./MeteorMark";
 import { GlassActionButton, GlassSlideToConfirm } from "./LiquidGlassUI";
+import { IceFrostOverlay } from "./IceFrostOverlay";
 
 interface FloatingNavProps {
   onOpenDownload: () => void;
@@ -103,10 +104,8 @@ export function FloatingNav({ onOpenDownload }: FloatingNavProps) {
         <div
           ref={navWrapRef}
           onPointerMove={handlePointerMove}
-          className={`liquid-pull mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 rounded-[20px] px-4 transition-all duration-300 sm:px-5 ${
-            scrolled
-              ? "liquid-glass-strong liquid-glass-refract"
-              : "liquid-glass liquid-glass-refract"
+          className={`liquid-pull relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 rounded-[20px] px-4 transition-all duration-300 sm:px-5 ${
+            scrolled ? "ice-frost" : "liquid-glass liquid-glass-refract"
           }`}
           style={{
             backgroundImage: scrolled
@@ -114,6 +113,7 @@ export function FloatingNav({ onOpenDownload }: FloatingNavProps) {
               : "radial-gradient(280px circle at var(--nav-mx, 50%) var(--nav-my, 50%), rgba(217,31,44,0.08), transparent 68%)",
           }}
         >
+          {scrolled && <IceFrostOverlay density="subtle" />}
           {/* Zone 1: Brand Lockup with Hover Light-Up */}
           <a
             href="#top"

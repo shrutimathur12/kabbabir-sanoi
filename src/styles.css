@@ -59,12 +59,12 @@
   --iridium-signal-bright: #ff3b4a;
   --iridium-ready: #36d67e;
 
-  /* Live Optical Liquid Glass Tokens (calibrated for clear macOS Tahoe refraction) */
+  /* Live Optical Liquid Glass Tokens (calm, subtle refraction that stays easy on the eyes) */
   --glass-blur: 10px;
   --glass-strong-blur: 14px;
-  --glass-saturate: 215%;
+  --glass-saturate: 165%;
   --glass-elastic: 1.05;
-  --glass-tint-alpha: 0.24;
+  --glass-tint-alpha: 0.28;
 
   --radius: 0.625rem;
   --background: #070809;
@@ -121,6 +121,11 @@
     cursor: none;
   }
 
+  body.iridium-intro-active,
+  body.iridium-intro-active * {
+    cursor: none !important;
+  }
+
   ::selection {
     background: rgba(217, 31, 44, 0.34);
     color: #ffffff;
@@ -128,33 +133,34 @@
 }
 
 @layer components {
-  /* Tier 2 — Optical Clear macOS Tahoe Liquid Glass (subtle tint so background bends visibly) */
+  /* Tier 2 — Optical Clear Liquid Glass (low tint + sharp Fresnel rim so refraction reads clearly) */
   .liquid-glass {
     position: relative;
     isolation: isolate;
     background:
       radial-gradient(
         260px circle at var(--gx, 50%) var(--gy, 18%),
-        rgba(255, 255, 255, 0.22),
-        rgba(255, 255, 255, 0.05) 44%,
+        rgba(255, 255, 255, 0.24),
+        rgba(210, 232, 255, 0.05) 42%,
         transparent 74%
       ),
       linear-gradient(
         155deg,
-        rgba(255, 255, 255, 0.12) 0%,
-        rgba(255, 255, 255, 0.03) 45%,
-        rgba(12, 14, 20, var(--glass-tint-alpha, 0.24)) 100%
+        rgba(255, 255, 255, 0.11) 0%,
+        rgba(255, 255, 255, 0.02) 45%,
+        rgba(12, 14, 20, var(--glass-tint-alpha, 0.14)) 100%
       );
-    backdrop-filter: blur(var(--glass-blur, 10px)) saturate(var(--glass-saturate, 215%))
-      brightness(1.06);
-    -webkit-backdrop-filter: blur(var(--glass-blur, 10px)) saturate(var(--glass-saturate, 215%))
-      brightness(1.06);
+    backdrop-filter: blur(var(--glass-blur, 3px)) saturate(var(--glass-saturate, 240%))
+      contrast(1.06) brightness(1.08);
+    -webkit-backdrop-filter: blur(var(--glass-blur, 3px)) saturate(var(--glass-saturate, 240%))
+      contrast(1.06) brightness(1.08);
     box-shadow:
-      inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
-      inset 1px 0 0 rgba(255, 255, 255, 0.22),
-      inset -1px 0 0 rgba(255, 255, 255, 0.14),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.16),
-      inset 0 0 24px rgba(255, 255, 255, 0.05),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+      inset 1.25px 0 0 rgba(205, 232, 255, 0.34),
+      inset -1.25px 0 0 rgba(255, 208, 214, 0.24),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.28),
+      inset 0 0 22px rgba(255, 255, 255, 0.06),
+      inset 0 3px 10px rgba(255, 255, 255, 0.09),
       0 14px 36px rgba(0, 0, 0, 0.42);
     transition:
       box-shadow 0.28s ease,
@@ -166,14 +172,14 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    padding: 1.1px;
+    padding: 1.2px;
     background: linear-gradient(
       142deg,
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(255, 255, 255, 0.26) 22%,
-      rgba(255, 255, 255, 0.05) 52%,
-      rgba(217, 31, 44, 0.36) 84%,
-      rgba(255, 255, 255, 0.52) 100%
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(176, 224, 255, 0.44) 20%,
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 118, 132, 0.42) 78%,
+      rgba(255, 255, 255, 0.68) 100%
     );
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
@@ -184,31 +190,35 @@
     z-index: 2;
   }
 
-  /* Tier 1 — Crystal macOS Window & Control Center Liquid Glass */
+  /* Tier 1 — Crystal Window & HUD Liquid Glass with deep internal caustic reflection */
   .liquid-glass-strong {
     position: relative;
     isolation: isolate;
     background:
       radial-gradient(
         380px circle at var(--gx, 50%) var(--gy, 15%),
-        rgba(255, 255, 255, 0.24),
-        rgba(217, 31, 44, 0.065) 42%,
-        transparent 74%
+        rgba(255, 255, 255, 0.26),
+        rgba(182, 220, 255, 0.07) 38%,
+        rgba(217, 31, 44, 0.05) 56%,
+        transparent 76%
       ),
       radial-gradient(
-        85% 75% at 50% 52%,
-        rgba(10, 12, 17, 0.38) 0%,
-        rgba(14, 16, 22, 0.16) 72%,
-        rgba(255, 255, 255, 0.06) 100%
+        90% 80% at 50% 52%,
+        rgba(10, 12, 17, 0.24) 0%,
+        rgba(14, 16, 22, 0.1) 70%,
+        rgba(255, 255, 255, 0.08) 100%
       );
-    backdrop-filter: blur(var(--glass-strong-blur, 14px)) saturate(225%) brightness(1.08);
-    -webkit-backdrop-filter: blur(var(--glass-strong-blur, 14px)) saturate(225%) brightness(1.08);
+    backdrop-filter: blur(var(--glass-strong-blur, 6px)) saturate(245%) contrast(1.06)
+      brightness(1.1);
+    -webkit-backdrop-filter: blur(var(--glass-strong-blur, 6px)) saturate(245%) contrast(1.06)
+      brightness(1.1);
     box-shadow:
-      inset 0 2px 0 rgba(255, 255, 255, 0.68),
-      inset 1.5px 0 0 rgba(255, 255, 255, 0.28),
-      inset -1.5px 0 0 rgba(255, 255, 255, 0.18),
-      inset 0 -1.5px 0 rgba(255, 255, 255, 0.2),
-      inset 0 0 32px rgba(255, 255, 255, 0.06),
+      inset 0 2px 0 rgba(255, 255, 255, 0.82),
+      inset 1.5px 0 0 rgba(196, 228, 255, 0.42),
+      inset -1.5px 0 0 rgba(255, 198, 206, 0.3),
+      inset 0 -1.5px 0 rgba(255, 255, 255, 0.34),
+      inset 0 0 34px rgba(255, 255, 255, 0.07),
+      inset 0 6px 18px rgba(255, 255, 255, 0.08),
       0 26px 70px rgba(0, 0, 0, 0.56),
       0 6px 20px rgba(0, 0, 0, 0.38);
     transition:
@@ -216,12 +226,70 @@
       border-color 0.3s ease;
   }
 
-  /* Chromium Real Optical Chromatic-Dispersion Convex Bezel Refraction */
+  /* Chromium Calm Optical Bezel Refraction (gentle rim bend, zero eye strain) */
   html.liquid .liquid-glass-refract {
-    backdrop-filter: url(#iridium-liquid-glass) blur(calc(var(--glass-blur, 10px) * 0.65))
-      saturate(220%) contrast(1.04);
-    -webkit-backdrop-filter: url(#iridium-liquid-glass) blur(calc(var(--glass-blur, 10px) * 0.65))
-      saturate(220%) contrast(1.04);
+    backdrop-filter: url(#iridium-liquid-glass) blur(calc(var(--glass-blur, 10px) * 0.78))
+      saturate(170%) contrast(1.02) brightness(1.04);
+    -webkit-backdrop-filter: url(#iridium-liquid-glass) blur(calc(var(--glass-blur, 10px) * 0.78))
+      saturate(170%) contrast(1.02) brightness(1.04);
+  }
+
+  /* Translucent Blue Frost Etched Glass (keeps the screenshot's icy blue glow, more see-through) */
+  .ice-frost {
+    position: relative;
+    isolation: isolate;
+    background:
+      radial-gradient(
+        120% 85% at 18% 0%,
+        rgba(148, 218, 255, 0.22) 0%,
+        rgba(72, 138, 184, 0.08) 46%,
+        transparent 72%
+      ),
+      radial-gradient(
+        90% 90% at 88% 100%,
+        rgba(128, 206, 250, 0.18) 0%,
+        rgba(38, 86, 124, 0.09) 48%,
+        transparent 74%
+      ),
+      linear-gradient(
+        165deg,
+        rgba(28, 58, 84, 0.26) 0%,
+        rgba(14, 30, 46, 0.32) 55%,
+        rgba(20, 46, 68, 0.28) 100%
+      );
+    backdrop-filter: blur(10px) saturate(150%) brightness(1.06);
+    -webkit-backdrop-filter: blur(10px) saturate(150%) brightness(1.06);
+    box-shadow:
+      inset 0 1.5px 0 rgba(212, 242, 255, 0.68),
+      inset 0 -1.25px 0 rgba(164, 224, 255, 0.32),
+      inset 1.25px 0 0 rgba(186, 232, 255, 0.38),
+      inset -1.25px 0 0 rgba(186, 232, 255, 0.28),
+      inset 0 0 22px rgba(128, 212, 255, 0.16),
+      inset 0 0 52px rgba(68, 146, 202, 0.1),
+      0 16px 42px rgba(2, 10, 18, 0.44);
+  }
+
+  .ice-frost::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.2px;
+    background: linear-gradient(
+      148deg,
+      rgba(224, 246, 255, 0.84) 0%,
+      rgba(126, 208, 250, 0.38) 28%,
+      rgba(198, 238, 255, 0.15) 56%,
+      rgba(138, 214, 255, 0.56) 86%,
+      rgba(228, 248, 255, 0.8) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
   }
 
   /* High-Contrast Thick Smoked-Glass Modal & Dock Sheet Surface (100% readable over any background) */
@@ -293,8 +361,8 @@
   }
 
   html.liquid .liquid-glass-lens {
-    backdrop-filter: url(#iridium-lens-travel) blur(3px) saturate(225%) brightness(1.14);
-    -webkit-backdrop-filter: url(#iridium-lens-travel) blur(3px) saturate(225%) brightness(1.14);
+    backdrop-filter: url(#iridium-lens-travel) blur(4px) saturate(180%) brightness(1.08);
+    -webkit-backdrop-filter: url(#iridium-lens-travel) blur(4px) saturate(180%) brightness(1.08);
   }
 
   .liquid-glass-strong::before {

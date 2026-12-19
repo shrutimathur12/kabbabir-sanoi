@@ -56,6 +56,7 @@ function AnimatedPercent({ target }: { target: number }) {
 
 export function CapabilitiesSection() {
   const prefersReduced = useReducedMotion();
+  const [activeStep, setActiveStep] = useState<string>("01");
 
   return (
     <section id="capabilities" className="relative z-10 py-20 sm:py-28">
@@ -209,30 +210,53 @@ export function CapabilitiesSection() {
           </FeatureCard>
         </div>
 
-        {/* 3-Step Translucent Liquid Glass Workflow Strip */}
+        {/* 3-Step Interactive Blue-Frost & Liquid Glass Workflow Strip */}
         <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {WORKFLOW_STEPS.map((step, i) => (
-            <div
-              key={step.num}
-              className="liquid-glass liquid-glass-refract liquid-pull relative overflow-hidden rounded-[22px] p-5"
-            >
-              <motion.span
-                aria-hidden="true"
-                initial={prefersReduced ? false : { scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true, amount: 0.6 }}
-                transition={{ duration: 1.1, delay: i * 0.14, ease: [0.2, 0.7, 0.2, 1] }}
-                className="absolute top-0 left-0 h-[1.5px] w-3/5 origin-left bg-gradient-to-r from-[#D91F2C] to-transparent"
-              />
-              <div className="flex items-start gap-3.5">
-                <span className="font-mono text-xs text-[#D91F2C]">{step.num}</span>
-                <div>
-                  <h4 className="font-display text-base font-bold text-[#F5F5F5]">{step.title}</h4>
-                  <p className="mt-1 text-xs leading-relaxed text-[#A0A3A8]">{step.body}</p>
+          {WORKFLOW_STEPS.map((step, i) => {
+            const isSelected = activeStep === step.num;
+            return (
+              <button
+                key={step.num}
+                type="button"
+                onClick={() => {
+                  setActiveStep(step.num);
+                  window.dispatchEvent(new CustomEvent("iridium:scene-pulse"));
+                  window.dispatchEvent(
+                    new CustomEvent("iridium:toast", {
+                      detail: { message: `Step ${step.num}: ${step.title}` },
+                    }),
+                  );
+                }}
+                className={`liquid-pull relative overflow-hidden rounded-[22px] p-5 text-left transition-all duration-300 hover:scale-[1.02] ${
+                  isSelected ? "ice-frost" : "liquid-glass liquid-glass-refract"
+                }`}
+              >
+                <motion.span
+                  aria-hidden="true"
+                  initial={prefersReduced ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.6 }}
+                  transition={{ duration: 1.1, delay: i * 0.14, ease: [0.2, 0.7, 0.2, 1] }}
+                  className={`absolute top-0 left-0 h-[1.5px] w-3/5 origin-left bg-gradient-to-r to-transparent ${
+                    isSelected ? "from-sky-300" : "from-[#D91F2C]"
+                  }`}
+                />
+                <div className="flex items-start gap-3.5">
+                  <span
+                    className={`font-mono text-xs ${isSelected ? "text-sky-200" : "text-[#D91F2C]"}`}
+                  >
+                    {step.num}
+                  </span>
+                  <div>
+                    <h4 className="font-display text-base font-bold text-[#F5F5F5]">
+                      {step.title}
+                    </h4>
+                    <p className="mt-1 text-xs leading-relaxed text-[#A0A3A8]">{step.body}</p>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

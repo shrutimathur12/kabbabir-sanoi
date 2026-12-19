@@ -6,15 +6,21 @@ interface LiquidGlassFiltersProps {
 }
 
 /**
- * Generates an accurate Signed Distance Field (SDF) rounded-rectangle convex bezel
- * displacement map inspired by gentpan/liquidglass, 0kzh/glisse, and bilalgursen/liquid-glass.
- * Neutral 128 in the flat interior preserves clarity, while curved bezel rims bend light cleanly.
+ * Generates a calm, refined rounded-rectangle convex bezel displacement map.
+ * Flat neutral center keeps text and UI crisp and irritation-free, while a narrow
+ * soft bezel gives a subtle physical glass rim bend.
  */
+function subtleBezelCurve(u: number): number {
+  const t = Math.max(0, Math.min(1, u));
+  const smooth = t * t * (3 - 2 * t);
+  return smooth * 0.62;
+}
+
 function buildConvexBezelMapDataUrl(
   width = 256,
   height = 256,
   radiusPx = 42,
-  bezelWidth = 34,
+  bezelWidth = 28,
 ): string {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -44,7 +50,6 @@ function buildConvexBezelMapDataUrl(
       let ny = 0;
 
       if (distOut <= 0 && distOut > -bezelWidth) {
-        // Gradient of rounded-box SDF (exact surface outward normal)
         if (qx > 0 || qy > 0) {
           const len = Math.hypot(qx, qy) || 1;
           nx = (px >= 0 ? 1 : -1) * (qx / len);
@@ -55,17 +60,15 @@ function buildConvexBezelMapDataUrl(
           ny = py >= 0 ? 1 : -1;
         }
 
-        // Apple Liquid Glass convex dome profile derivative near bezel rim
         const t = Math.max(0, Math.min(1, 1 + distOut / bezelWidth));
-        const profile = Math.sin(t * Math.PI * 0.5);
-        const rimCurve = profile * profile;
-        nx *= rimCurve;
-        ny *= rimCurve;
-      } else if (distOut <= -bezelWidth) {
-        // Ultra-subtle central lens curvature so scrolling content bows organically
-        nx = (px / halfW) * 0.14;
-        ny = (py / halfH) * 0.14;
+        const edgeFade = distOut > -2 ? Math.max(0.2, -distOut / 2) : 1;
+        const mag = subtleBezelCurve(t) * edgeFade;
+        nx *= mag;
+        ny *= mag;
       }
+
+      nx = Math.max(-1, Math.min(1, nx));
+      ny = Math.max(-1, Math.min(1, ny));
 
       const idx = (y * width + x) * 4;
       img.data[idx] = Math.round(128 + nx * 127);
@@ -80,7 +83,7 @@ function buildConvexBezelMapDataUrl(
 }
 
 /**
- * Generates a radial spherical droplet/lens displacement map for traveling tab lenses & thumbs.
+ * Generates a gentle spherical lens displacement map for small traveling tabs & thumbs.
  */
 function buildSphericalLensMapDataUrl(size = 128): string {
   const canvas = document.createElement("canvas");
@@ -101,10 +104,14 @@ function buildSphericalLensMapDataUrl(size = 128): string {
       let vx = 0;
       let vy = 0;
       if (r < 1 && r > 1e-4) {
-        const slope = Math.pow(r, 1.45) * (1 - Math.pow(r, 4) * 0.18);
-        vx = (dx / r) * slope;
-        vy = (dy / r) * slope;
+        const mag = subtleBezelCurve(r) * 0.55;
+        const edgeFade = r > 0.94 ? Math.max(0.2, (1 - r) / 0.06) : 1;
+        vx = (dx / r) * mag * edgeFade;
+        vy = (dy / r) * mag * edgeFade;
       }
+
+      vx = Math.max(-1, Math.min(1, vx));
+      vy = Math.max(-1, Math.min(1, vy));
 
       const idx = (y * size + x) * 4;
       img.data[idx] = Math.round(128 + vx * 127);
@@ -119,14 +126,14 @@ function buildSphericalLensMapDataUrl(size = 128): string {
 }
 
 export function LiquidGlassFilters({
-  refractionScale = 34,
-  dispersion = 4,
+  refractionScale = 12,
+  dispersion = 2,
 }: LiquidGlassFiltersProps) {
   const [bezelUrl, setBezelUrl] = useState<string>("");
   const [lensUrl, setLensUrl] = useState<string>("");
 
   useEffect(() => {
-    setBezelUrl(buildConvexBezelMapDataUrl(256, 256, 44, 38));
+    setBezelUrl(buildConvexBezelMapDataUrl(256, 256, 42, 28));
     setLensUrl(buildSphericalLensMapDataUrl(128));
   }, []);
 
@@ -142,7 +149,7 @@ export function LiquidGlassFilters({
       aria-hidden="true"
     >
       <defs>
-        {/* 1. Primary Optical Convex Bezel + Chromatic RGB Dispersion Filter */}
+        {/* 1. Calm, Subtle Optical Bezel Refraction (crisp interior, soft rim) */}
         <filter
           id="iridium-liquid-glass"
           x="0%"
@@ -165,7 +172,6 @@ export function LiquidGlassFilters({
             <feFlood floodColor="rgb(128,128,255)" result="dispMap" />
           )}
 
-          {/* Prismatic Red Channel Refraction */}
           <feDisplacementMap
             id="iridium-disp-r"
             in="SourceGraphic"
@@ -182,7 +188,6 @@ export function LiquidGlassFilters({
             result="onlyR"
           />
 
-          {/* Prismatic Green Channel Refraction */}
           <feDisplacementMap
             id="iridium-disp-g"
             in="SourceGraphic"
@@ -199,7 +204,6 @@ export function LiquidGlassFilters({
             result="onlyG"
           />
 
-          {/* Prismatic Blue Channel Refraction */}
           <feDisplacementMap
             id="iridium-disp-b"
             in="SourceGraphic"
@@ -220,7 +224,7 @@ export function LiquidGlassFilters({
           <feBlend in="rg" in2="onlyB" mode="screen" result="chromaticGlass" />
         </filter>
 
-        {/* 2. Spherical Traveling Lens Filter (for GlassTabs, Droplets, and Dock magnification) */}
+        {/* 2. Subtle Spherical Traveling Lens Filter */}
         <filter
           id="iridium-lens-travel"
           x="0%"
@@ -242,11 +246,12 @@ export function LiquidGlassFilters({
           ) : (
             <feFlood floodColor="rgb(128,128,255)" result="lensMap" />
           )}
+
           <feDisplacementMap
             id="iridium-disp-lens"
             in="SourceGraphic"
             in2="lensMap"
-            scale={Math.round(refractionScale * 1.15)}
+            scale={Math.round(refractionScale * 0.9)}
             xChannelSelector="R"
             yChannelSelector="G"
           />

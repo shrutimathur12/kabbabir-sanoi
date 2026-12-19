@@ -3,6 +3,7 @@ import { ClientOnly } from "@tanstack/react-router";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowDown, Download, Flame, RotateCcw, Sparkles } from "lucide-react";
 import { GlassActionButton } from "./LiquidGlassUI";
+import { IceFrostOverlay } from "./IceFrostOverlay";
 
 const VerletIridiumCloth = lazy(() =>
   import("./VerletIridiumCloth").then((mod) => ({ default: mod.VerletIridiumCloth })),
@@ -181,9 +182,10 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
             initial={prefersReduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="liquid-glass-strong liquid-glass-refract liquid-pull mt-6 max-w-xl rounded-2xl p-3.5 sm:p-4"
+            className="ice-frost liquid-pull relative mt-6 max-w-xl overflow-hidden rounded-2xl p-3.5 sm:p-4"
           >
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            <IceFrostOverlay density="subtle" />
+            <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
               <div>
                 <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-[#666B73]">
                   ENV UNC
@@ -218,7 +220,7 @@ export function HeroSection({ onOpenDownload }: HeroSectionProps) {
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-2.5">
+            <div className="relative z-10 mt-3 flex items-center justify-between gap-3 border-t border-white/12 pt-2.5">
               <div className="flex h-4 items-end gap-1" aria-hidden="true">
                 {HUD_BARS.map((h, i) => (
                   <span

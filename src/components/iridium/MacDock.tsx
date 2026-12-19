@@ -11,10 +11,20 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
+  Vibrate,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import type { SceneMood } from "./CinematicScene";
+import { IceFrostOverlay } from "./IceFrostOverlay";
 import { GlassSlideToConfirm, triggerLiquidDeployEffect } from "./LiquidGlassUI";
+import {
+  isHapticsEnabled,
+  isSoundEnabled,
+  setHapticsEnabled,
+  setSoundEnabled,
+} from "@/lib/iridiumFeedback";
 
 interface MacDockProps {
   mood: SceneMood;
@@ -31,8 +41,8 @@ interface MacDockProps {
 }
 
 const DEFAULT_BLUR = 10;
-const DEFAULT_REFRACTION = 34;
-const DEFAULT_DISPERSION = 4;
+const DEFAULT_REFRACTION = 12;
+const DEFAULT_DISPERSION = 2;
 const DEFAULT_ELASTIC = 1.05;
 
 export function MacDock({
@@ -52,6 +62,8 @@ export function MacDock({
   const [tweaksOpen, setTweaksOpen] = useState(false);
   const [blurPx, setBlurPx] = useState(DEFAULT_BLUR);
   const [elastic, setElastic] = useState(DEFAULT_ELASTIC);
+  const [soundOn, setSoundOn] = useState(true);
+  const [hapticsOn, setHapticsOn] = useState(true);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [pointerX, setPointerX] = useState<number | null>(null);
   const [dockDownloadStage, setDockDownloadStage] = useState<
@@ -63,6 +75,8 @@ export function MacDock({
   const itemRefs = useRef<Array<HTMLElement | null>>([]);
 
   useEffect(() => {
+    setSoundOn(isSoundEnabled());
+    setHapticsOn(isHapticsEnabled());
     return () => {
       dockDeployTimersRef.current.forEach((id) => window.clearTimeout(id));
     };
@@ -335,8 +349,8 @@ export function MacDock({
                   <input
                     type="range"
                     min={0}
-                    max={72}
-                    step={2}
+                    max={36}
+                    step={1}
                     value={refractionScale}
                     onChange={(e) => onRefractionChange(Number(e.target.value))}
                     className="mac-slider w-full"
@@ -351,7 +365,7 @@ export function MacDock({
                   <input
                     type="range"
                     min={0}
-                    max={14}
+                    max={6}
                     step={1}
                     value={dispersion}
                     onChange={(e) => onDispersionChange(Number(e.target.value))}
@@ -374,6 +388,55 @@ export function MacDock({
                     className="mac-slider w-full"
                   />
                 </label>
+
+                <div className="border-t border-white/14 pt-2.5">
+                  <span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-[#B4BAC6]">
+                    Feedback
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      data-no-sfx="true"
+                      onClick={() => {
+                        const next = !soundOn;
+                        setSoundOn(next);
+                        setSoundEnabled(next);
+                        onNotify(next ? "Sound SFX enabled" : "Sound SFX muted");
+                      }}
+                      className={`liquid-squish flex items-center justify-center gap-1.5 rounded-xl py-2 text-[10px] uppercase tracking-[0.14em] transition ${
+                        soundOn
+                          ? "liquid-glass-lens font-semibold text-white"
+                          : "bg-white/[0.08] text-[#A8ADB8] hover:bg-white/[0.14] hover:text-white"
+                      }`}
+                    >
+                      {soundOn ? (
+                        <Volume2 className="size-3.5" />
+                      ) : (
+                        <VolumeX className="size-3.5" />
+                      )}
+                      <span>{soundOn ? "SFX On" : "SFX Off"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-no-sfx="true"
+                      onClick={() => {
+                        const next = !hapticsOn;
+                        setHapticsOn(next);
+                        setHapticsEnabled(next);
+                        onNotify(next ? "Haptics enabled" : "Haptics disabled");
+                      }}
+                      className={`liquid-squish flex items-center justify-center gap-1.5 rounded-xl py-2 text-[10px] uppercase tracking-[0.14em] transition ${
+                        hapticsOn
+                          ? "liquid-glass-lens font-semibold text-white"
+                          : "bg-white/[0.08] text-[#A8ADB8] hover:bg-white/[0.14] hover:text-white"
+                      }`}
+                    >
+                      <Vibrate className="size-3.5" />
+                      <span>{hapticsOn ? "Haptics On" : "Haptics Off"}</span>
+                    </button>
+                  </div>
+                </div>
 
                 <div className="border-t border-white/14 pt-2.5">
                   <span className="mb-2 block text-[10px] uppercase tracking-[0.16em] text-[#B4BAC6]">
@@ -416,8 +479,9 @@ export function MacDock({
             setPointerX(null);
             setHoveredIdx(null);
           }}
-          className="liquid-glass-strong liquid-glass-refract liquid-pull pointer-events-auto flex max-w-full items-center gap-1.5 rounded-[24px] px-2.5 py-2 sm:gap-2 sm:px-3"
+          className="ice-frost liquid-pull pointer-events-auto relative flex max-w-full items-center gap-1.5 rounded-[24px] px-2.5 py-2 sm:gap-2 sm:px-3"
         >
+          <IceFrostOverlay density="subtle" />
           {dockItems.map((item, idx) => {
             const isSeparatorBefore = idx === 4 || idx === 7;
             const isDownloadItem = item.key === "download";

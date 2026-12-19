@@ -1,10 +1,26 @@
 import { useEffect, useRef } from "react";
 
-export function SignalCursor() {
+interface SignalCursorProps {
+  hidden?: boolean;
+}
+
+export function SignalCursor({ hidden = false }: SignalCursorProps) {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const invertLensRef = useRef<HTMLDivElement>(null);
   const trailRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const hiddenRef = useRef(hidden);
+  const hasPointerRef = useRef(false);
+  const setOpacityRef = useRef<(show: boolean) => void>(() => {});
+
+  useEffect(() => {
+    hiddenRef.current = hidden;
+    if (hidden) {
+      setOpacityRef.current(false);
+    } else if (hasPointerRef.current) {
+      setOpacityRef.current(true);
+    }
+  }, [hidden]);
 
   useEffect(() => {
     if (!window.matchMedia("(pointer: fine)").matches) return;
@@ -26,19 +42,44 @@ export function SignalCursor() {
     let visible = false;
 
     const updateOpacity = (show: boolean) => {
-      visible = show;
-      if (dotRef.current) dotRef.current.style.opacity = show ? "1" : "0";
-      if (ringRef.current) ringRef.current.style.opacity = show ? "1" : "0";
-      if (invertLensRef.current) invertLensRef.current.style.opacity = show ? "1" : "0";
+      const actuallyShow = show && !hiddenRef.current;
+      visible = actuallyShow;
+      const visValue = actuallyShow ? "visible" : "hidden";
+      const opValue = actuallyShow ? "1" : "0";
+      if (dotRef.current) {
+        dotRef.current.style.opacity = opValue;
+        dotRef.current.style.visibility = visValue;
+      }
+      if (ringRef.current) {
+        ringRef.current.style.opacity = opValue;
+        ringRef.current.style.visibility = visValue;
+      }
+      if (invertLensRef.current) {
+        invertLensRef.current.style.opacity = opValue;
+        invertLensRef.current.style.visibility = visValue;
+      }
       trailRefs.current.forEach((el) => {
-        if (el) el.style.opacity = show ? "1" : "0";
+        if (el) {
+          el.style.opacity = opValue;
+          el.style.visibility = visValue;
+        }
       });
     };
+
+    setOpacityRef.current = updateOpacity;
+    updateOpacity(false);
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       x = e.clientX;
       y = e.clientY;
+      hasPointerRef.current = true;
+
+      if (hiddenRef.current) {
+        if (visible) updateOpacity(false);
+        return;
+      }
+
       if (!visible) updateOpacity(true);
 
       const target = e.target as Element | null;
@@ -85,7 +126,10 @@ export function SignalCursor() {
       pressed = false;
     };
 
-    const onLeave = () => updateOpacity(false);
+    const onLeave = () => {
+      hasPointerRef.current = false;
+      updateOpacity(false);
+    };
 
     const tick = () => {
       ringX += (x - ringX) * 0.22;
@@ -130,6 +174,7 @@ export function SignalCursor() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      setOpacityRef.current = () => {};
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
@@ -150,11 +195,12 @@ export function SignalCursor() {
               trailRefs.current[i] = el;
             }}
             aria-hidden="true"
-            className="pointer-events-none fixed top-0 left-0 z-[118] rounded-full bg-gradient-to-r from-[#D91F2C] to-[#FF3B4A] opacity-0 shadow-[0_0_6px_rgba(217,31,44,0.7)] transition-opacity duration-150"
+            className="pointer-events-none fixed top-0 left-0 z-[118] rounded-full bg-gradient-to-r from-[#D91F2C] to-[#FF3B4A] opacity-0 shadow-[0_0_6px_rgba(217,31,44,0.7)] transition-opacity duration-300"
             style={{
               width: `${size}px`,
               height: `${size}px`,
               filter: `blur(${i * 0.3}px)`,
+              visibility: "hidden",
             }}
           />
         );
@@ -164,17 +210,20 @@ export function SignalCursor() {
       <div
         ref={invertLensRef}
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-[119] size-[18px] rounded-full bg-white opacity-0 mix-blend-difference transition-[width,height,opacity] duration-200 ease-out"
+        className="pointer-events-none fixed top-0 left-0 z-[119] size-[18px] rounded-full bg-white opacity-0 mix-blend-difference transition-[width,height,opacity] duration-300 ease-out"
+        style={{ visibility: "hidden" }}
       />
       <div
         ref={ringRef}
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-[120] size-7 rounded-full border border-white/35 opacity-0 transition-[width,height,border-color,opacity] duration-150"
+        className="pointer-events-none fixed top-0 left-0 z-[120] size-7 rounded-full border border-white/35 opacity-0 transition-[width,height,border-color,opacity] duration-300"
+        style={{ visibility: "hidden" }}
       />
       <div
         ref={dotRef}
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-[121] size-1.5 rounded-full bg-[#d91f2c] opacity-0 shadow-[0_0_8px_rgba(217,31,44,0.85)] transition-opacity duration-150"
+        className="pointer-events-none fixed top-0 left-0 z-[121] size-1.5 rounded-full bg-[#d91f2c] opacity-0 shadow-[0_0_8px_rgba(217,31,44,0.85)] transition-opacity duration-300"
+        style={{ visibility: "hidden" }}
       />
     </>
   );

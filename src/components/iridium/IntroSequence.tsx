@@ -38,6 +38,16 @@ function easeInOutCubic(x: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+function easeOutQuart(x: number): number {
+  const t = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - t, 4);
+}
+
+function easeInOutQuart(x: number): number {
+  const t = Math.max(0, Math.min(1, x));
+  return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+}
+
 function periodicAngleNoise(angle: number, freq: number): number {
   const a = ((angle + Math.PI) / (Math.PI * 2)) * freq;
   const i0 = Math.floor(a) % freq;
@@ -97,32 +107,13 @@ interface SparkleDef {
   born: number;
   freq: number;
   phase: number;
-  burstDone?: boolean;
-}
-
-interface DissolveBlock {
-  x: number;
-  y: number;
-  delay: number;
-  cleared: boolean;
-}
-
-interface PixelParticle {
-  x: number;
-  y: number;
-  size: number;
-  vx: number;
-  vy: number;
-  life: number;
-  color: string;
-  glow: boolean;
 }
 
 export function IntroSequence({ onComplete }: IntroSequenceProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
-  const skipTriggerRef = useRef<() => void>(() => {});
   const [closing, setClosing] = useState(false);
 
   useEffect(() => {
@@ -142,10 +133,8 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     }
 
     const frameCanvas = document.createElement("canvas");
-    const frameCtx = frameCanvas.getContext("2d", { willReadFrequently: true });
-    const remCanvas = document.createElement("canvas");
-    const remCtx = remCanvas.getContext("2d", { willReadFrequently: true });
-    if (!frameCtx || !remCtx) {
+    const frameCtx = frameCanvas.getContext("2d");
+    if (!frameCtx) {
       window.dispatchEvent(new CustomEvent("iridium:intro-loaded"));
       doneRef.current();
       return;
@@ -175,8 +164,6 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
 
       frameCanvas.width = canvas.width;
       frameCanvas.height = canvas.height;
-      remCanvas.width = canvas.width;
-      remCanvas.height = canvas.height;
       atlas = buildGlyphAtlas(dpr);
 
       cols = Math.ceil(width / CELL_W);
@@ -218,8 +205,9 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     const T_MORPH_DUR = 1.2;
     const T_SPARK_START = T_MORPH_START + 0.6 * T_MORPH_DUR; // 4.935
     const T_SPARK_DUR = 1.3;
-    const T_DISSOLVE_START = T_SPARK_START + T_SPARK_DUR; // 6.235
-    const T_DISSOLVE_DUR = 1.3;
+    const T_EXIT_START = T_SPARK_START + T_SPARK_DUR; // 6.235
+    // ~1.55s real-time silky optical aperture reveal
+    const T_EXIT_DUR = 2.2;
 
     const LOOK_KEYS: Array<[number, number, number]> = [
       [0, 0, 0],
@@ -237,90 +225,27 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
     let prevNow = performance.now();
     let rafId = 0;
     let finished = false;
-    let dissolveInit = false;
+    let exitStarted = false;
     let loadedEventSent = false;
-    let blocks: DissolveBlock[] = [];
-    const particles: PixelParticle[] = [];
-    let remPixels: Uint8ClampedArray | null = null;
-
-    const initDissolve = () => {
-      if (dissolveInit) return;
-      dissolveInit = true;
-      setClosing(true);
-
-      // Copy final rendered frame into remnant canvas
-      remCtx.setTransform(1, 0, 0, 1, 0, 0);
-      remCtx.clearRect(0, 0, remCanvas.width, remCanvas.height);
-      remCtx.drawImage(frameCanvas, 0, 0);
-      remPixels = remCtx.getImageData(0, 0, remCanvas.width, remCanvas.height).data;
-
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const baseUnit = Math.min(width * 0.37, height * 0.6);
-      const centerSeed = { x: cx, y: cy, size: baseUnit * 1.9 * 0.47 * 2.2 };
-      const allSeeds = [centerSeed, ...sparkles];
-
-      const blockSize = 12;
-      const bCols = Math.ceil(width / blockSize);
-      const bRows = Math.ceil(height / blockSize);
-      blocks = [];
-      let maxEffDist = 1;
-
-      for (let r = 0; r < bRows; r++) {
-        for (let c = 0; c < bCols; c++) {
-          const bx = c * blockSize;
-          const by = r * blockSize;
-          const px = bx + blockSize * 0.5;
-          const py = by + blockSize * 0.5;
-          let minEff = Infinity;
-          for (let s = 0; s < allSeeds.length; s++) {
-            const sd = allSeeds[s]!;
-            const d = Math.hypot(px - sd.x, py - sd.y);
-            const eff = Math.max(0, d - 1.2 * sd.size) / (1 + sd.size / 30);
-            if (eff < minEff) minEff = eff;
-          }
-          if (minEff > maxEffDist) maxEffDist = minEff;
-          blocks.push({ x: bx, y: by, delay: minEff, cleared: false });
-        }
-      }
-
-      for (let i = 0; i < blocks.length; i++) {
-        const b = blocks[i]!;
-        b.delay = (0.72 * (b.delay / maxEffDist) + 0.15 * Math.random()) * T_DISSOLVE_DUR;
-      }
-    };
-
-    skipTriggerRef.current = () => {
-      if (simTime < T_DISSOLVE_START) {
-        simTime = T_DISSOLVE_START;
-      }
-    };
-
-    const onKeyOrPointerSkip = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest("button[data-skip-btn]")) return;
-      skipTriggerRef.current();
-    };
 
     const onResize = () => {
-      if (!dissolveInit) setupBuffers();
+      if (!exitStarted) setupBuffers();
     };
 
     window.addEventListener("resize", onResize);
-    window.addEventListener("pointerdown", onKeyOrPointerSkip, true);
-    window.addEventListener("keydown", onKeyOrPointerSkip, true);
 
-    const drawFrameToBuffer = (t: number) => {
+    const drawFrameToBuffer = (t: number, exitP = 0) => {
       frameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       frameCtx.fillStyle = BG_HEX;
       frameCtx.fillRect(0, 0, width, height);
 
-      // Jitter update at ~12Hz
+      // Jitter update at ~12Hz, gently calming as the transition begins
       const jitterSlot = Math.floor(t * 12);
       if (jitterSlot !== lastJitterRoll) {
         lastJitterRoll = jitterSlot;
+        const calm = 1 - Math.min(1, exitP * 1.4);
         for (let i = 0; i < cellJitter.length; i++) {
-          cellJitter[i] = (Math.random() - 0.5) * 0.16;
+          cellJitter[i] = (Math.random() - 0.5) * 0.16 * calm;
         }
       }
 
@@ -358,7 +283,8 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       // 3. Zoom, Morph, Sparkle progress
       const zoomP =
         t > T_ZOOM_START ? easeInOutCubic(Math.min(1, (t - T_ZOOM_START) / T_ZOOM_DUR)) : 0;
-      const zoom = 1 + 0.9 * zoomP;
+      const exitZoom = exitP > 0 ? 0.28 * easeInOutCubic(exitP) : 0;
+      const zoom = 1 + 0.9 * zoomP + exitZoom;
 
       const morphP =
         t > T_MORPH_START ? easeInOutCubic(Math.min(1, (t - T_MORPH_START) / T_MORPH_DUR)) : 0;
@@ -376,11 +302,11 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       const irisCy = gy * 0.5;
       const irisR = 0.47;
       const starPow = 2 - 1.5 * morphP;
-      const starRad = irisR * (1 - 0.06 * morphP) * (1 + 0.015 * Math.sin(9 * t));
+      const starRad = irisR * (1 - 0.06 * morphP) * (1 + 0.015 * Math.sin(9 * t) * (1 - exitP));
 
       const sW = CELL_W * dpr;
       const sH = CELL_H * dpr;
-      const dustScale = 1 - sparkP * 0.5;
+      const dustScale = Math.max(0, (1 - sparkP * 0.5) * (1 - exitP * 0.85));
 
       for (let r = 0; r < rows; r++) {
         const py = r * CELL_H + CELL_H * 0.5;
@@ -437,8 +363,7 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
             isCream = false;
             const nr = Math.pow(starMetric, 1 / starPow);
             if (morphP > 0.01) {
-              // Concave 4-point star glow morphing smoothly toward incandescent silver-white
-              rampPos = Math.min(1, 0.5 + 0.22 * (1 - nr) + 0.35 * sparkP);
+              rampPos = Math.min(1, 0.5 + 0.22 * (1 - nr) + 0.35 * sparkP + 0.15 * exitP);
               brightness = Math.min(1, 0.64 + 0.34 * (1 - nr) + 0.3 * sparkP);
             } else {
               const pupilR = 0.39 * (1 + 0.05 * Math.sin(t * 1.6));
@@ -492,7 +417,6 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
             brightness = 0.22 * (1 - morphP);
           } else if (q < 1 && morphP < 0.99) {
             isCream = true;
-            // Check 4 corner bolts
             const bx = Math.abs(ex) - 0.82;
             const by = Math.abs(ey) - 0.47;
             const boltD = Math.hypot(bx, by);
@@ -538,55 +462,74 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       }
       frameCtx.globalAlpha = 1;
 
-      // ✦ Twinkling Sparkles
-      if (t > T_SPARK_START) {
-        const sparkAge = t - T_SPARK_START;
-        for (let i = 0; i < sparkles.length; i++) {
-          const sp = sparkles[i]!;
-          const age = sparkAge - sp.born;
-          if (age <= 0) continue;
-          const fade = Math.min(1, age / 0.25);
-          const twinkle = 0.65 + 0.35 * Math.sin(age * sp.freq * Math.PI * 2 + sp.phase);
-          const drawSize = sp.size * (0.75 + 0.25 * twinkle) * fade;
-          const warmCol = lerpRgb(ACCENT_RGB, [255, 224, 228], Math.min(1, age / 0.9));
-          const colStr = rgbStr(warmCol);
-
-          frameCtx.save();
-          frameCtx.globalAlpha = fade * twinkle;
-          frameCtx.fillStyle = colStr;
-          frameCtx.shadowColor = colStr;
-          frameCtx.shadowBlur = 4 + 0.35 * sp.size;
-          frameCtx.font = `${Math.max(7, Math.round(drawSize))}px system-ui, "Segoe UI Symbol", sans-serif`;
-          frameCtx.textAlign = "center";
-          frameCtx.textBaseline = "middle";
-          frameCtx.fillText("✦", sp.x, sp.y);
-          frameCtx.restore();
+      // Subtle warm atmospheric core glow building cleanly into the handoff
+      if (sparkP > 0 || exitP > 0) {
+        const glowAmt = Math.min(1, sparkP * 0.65) * (1 - exitP * 0.8);
+        if (glowAmt > 0.01) {
+          const glowR = Math.min(width, height) * (0.34 + exitP * 0.25);
+          const grad = frameCtx.createRadialGradient(cx, cy, 0, cx, cy, glowR);
+          grad.addColorStop(0, `rgba(255, 110, 122, ${(0.22 * glowAmt).toFixed(3)})`);
+          grad.addColorStop(0.45, `rgba(217, 31, 44, ${(0.1 * glowAmt).toFixed(3)})`);
+          grad.addColorStop(1, "rgba(217, 31, 44, 0)");
+          frameCtx.fillStyle = grad;
+          frameCtx.fillRect(0, 0, width, height);
         }
       }
 
-      // Bottom-left progress bar (visible during morph -> dissolve)
+      // ✦ Twinkling Sparkles (gracefully fade during the smooth reveal)
+      if (t > T_SPARK_START) {
+        const sparkAge = t - T_SPARK_START;
+        const exitSparkFade = Math.max(0, 1 - exitP * 1.15);
+        if (exitSparkFade > 0.01) {
+          for (let i = 0; i < sparkles.length; i++) {
+            const sp = sparkles[i]!;
+            const age = sparkAge - sp.born;
+            if (age <= 0) continue;
+            const fade = Math.min(1, age / 0.25) * exitSparkFade;
+            const twinkle = 0.65 + 0.35 * Math.sin(age * sp.freq * Math.PI * 2 + sp.phase);
+            const drawSize = sp.size * (0.75 + 0.25 * twinkle) * (1 + exitP * 0.16) * fade;
+            const warmCol = lerpRgb(ACCENT_RGB, [255, 224, 228], Math.min(1, age / 0.9));
+            const colStr = rgbStr(warmCol);
+
+            frameCtx.save();
+            frameCtx.globalAlpha = fade * twinkle;
+            frameCtx.fillStyle = colStr;
+            frameCtx.shadowColor = colStr;
+            frameCtx.shadowBlur = 4 + 0.35 * sp.size;
+            frameCtx.font = `${Math.max(7, Math.round(drawSize))}px system-ui, "Segoe UI Symbol", sans-serif`;
+            frameCtx.textAlign = "center";
+            frameCtx.textBaseline = "middle";
+            frameCtx.fillText("✦", sp.x, sp.y);
+            frameCtx.restore();
+          }
+        }
+      }
+
+      // Bottom-left progress bar (reaches 100%, then softly fades away during handoff)
       if (t >= T_MORPH_START) {
-        const progDur = T_DISSOLVE_START - T_MORPH_START;
+        const progDur = T_EXIT_START - T_MORPH_START;
         const p = easeInOutCubic(Math.min(1, (t - T_MORPH_START) / progDur));
         const trackW = Math.min(260, width * 0.5);
-        const fadeBar = Math.min(1, (t - T_MORPH_START) / 0.2);
+        const fadeBar = Math.min(1, (t - T_MORPH_START) / 0.2) * Math.max(0, 1 - exitP * 2.4);
 
-        frameCtx.save();
-        frameCtx.globalAlpha = fadeBar;
-        frameCtx.fillStyle = rgbStr(lerpRgb(ACCENT_RGB, BG_RGB, 0.78));
-        frameCtx.fillRect(16, height - 42, trackW, 4);
-        frameCtx.fillStyle = rgbStr(ACCENT_RGB);
-        frameCtx.fillRect(16, height - 42, trackW * p, 4);
+        if (fadeBar > 0.01) {
+          frameCtx.save();
+          frameCtx.globalAlpha = fadeBar;
+          frameCtx.fillStyle = rgbStr(lerpRgb(ACCENT_RGB, BG_RGB, 0.78));
+          frameCtx.fillRect(16, height - 42, trackW, 4);
+          frameCtx.fillStyle = rgbStr(ACCENT_RGB);
+          frameCtx.fillRect(16, height - 42, trackW * p, 4);
 
-        frameCtx.fillStyle = "rgba(243, 238, 232, 0.7)";
-        frameCtx.font = '600 10px ui-monospace, "Fira Code", monospace';
-        frameCtx.textAlign = "left";
-        frameCtx.fillText(
-          `IRIDIUM // EYE CORE  ${String(Math.round(p * 100)).padStart(3, "0")}%`,
-          16,
-          height - 54,
-        );
-        frameCtx.restore();
+          frameCtx.fillStyle = "rgba(243, 238, 232, 0.7)";
+          frameCtx.font = '600 10px ui-monospace, "Fira Code", monospace';
+          frameCtx.textAlign = "left";
+          frameCtx.fillText(
+            `IRIDIUM // EYE CORE  ${String(Math.round(p * 100)).padStart(3, "0")}%`,
+            16,
+            height - 54,
+          );
+          frameCtx.restore();
+        }
       }
     };
 
@@ -597,154 +540,93 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       prevNow = now;
       simTime += rawDt * SPEED;
 
-      if (simTime < T_DISSOLVE_START) {
-        drawFrameToBuffer(simTime);
+      if (simTime < T_EXIT_START) {
+        drawFrameToBuffer(simTime, 0);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(frameCanvas, 0, 0);
       } else {
-        if (!dissolveInit) {
-          drawFrameToBuffer(T_DISSOLVE_START);
-          initDissolve();
+        if (!exitStarted) {
+          exitStarted = true;
+          setClosing(true);
         }
 
-        const dissTime = simTime - T_DISSOLVE_START;
-        if (!loadedEventSent && dissTime >= T_DISSOLVE_DUR * 0.25) {
+        const exitP = Math.min(1, (simTime - T_EXIT_START) / T_EXIT_DUR);
+        const eased = easeInOutQuart(exitP);
+        const ringEase = easeOutQuart(exitP);
+
+        // Trigger the website's smooth focus-in reveal right as the veil begins to open
+        if (!loadedEventSent && exitP >= 0.12) {
           loadedEventSent = true;
           window.dispatchEvent(new CustomEvent("iridium:intro-loaded"));
         }
 
-        const blockSize = 12;
-        for (let i = 0; i < blocks.length; i++) {
-          const b = blocks[i]!;
-          if (b.cleared || dissTime < b.delay) continue;
-          b.cleared = true;
+        // Draw live breathing final frame (zero abrupt freeze, zero glitch slices, zero shatter)
+        drawFrameToBuffer(simTime, eased);
 
-          const rx = Math.round(b.x * dpr);
-          const ry = Math.round(b.y * dpr);
-          const rw = Math.max(1, Math.round(blockSize * dpr));
-          const rh = Math.max(1, Math.round(blockSize * dpr));
-          remCtx.clearRect(rx, ry, rw, rh);
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const diag = Math.hypot(cx, cy);
 
-          if (remPixels) {
-            let rSum = 0;
-            let gSum = 0;
-            let bSum = 0;
-            const samples: Array<[number, number]> = [
-              [rx + (rw >> 1), ry + (rh >> 1)],
-              [rx + (rw >> 2), ry + (rh >> 2)],
-              [rx + ((rw * 3) >> 2), ry + (rh >> 2)],
-              [rx + (rw >> 2), ry + ((rh * 3) >> 2)],
-              [rx + ((rw * 3) >> 2), ry + ((rh * 3) >> 2)],
-            ];
-            for (const [sx, sy] of samples) {
-              const cxSample = Math.min(remCanvas.width - 1, Math.max(0, sx));
-              const cySample = Math.min(remCanvas.height - 1, Math.max(0, sy));
-              const pIdx = (cySample * remCanvas.width + cxSample) * 4;
-              rSum += remPixels[pIdx] ?? 0;
-              gSum += remPixels[pIdx + 1] ?? 0;
-              bSum += remPixels[pIdx + 2] ?? 0;
-            }
-            const ar = Math.round(rSum / 5);
-            const ag = Math.round(gSum / 5);
-            const ab = Math.round(bSum / 5);
-            const lum = (0.299 * ar + 0.587 * ag + 0.114 * ab) / 255;
+        // Smooth feathered radial aperture cutout so the site blooms organically out of the center
+        const holeInner = Math.max(0, diag * eased * 1.18 - diag * 0.24);
+        const holeOuter = Math.max(holeInner + 1, diag * eased * 1.38 + 48);
 
-            if (lum > 0.32 && particles.length < 750) {
-              const count = lum > 0.62 ? 4 : 1;
-              const pSize = count === 4 ? 5.5 : 10;
-              const col = `rgb(${ar},${ag},${ab})`;
-              for (let p = 0; p < count; p++) {
-                particles.push({
-                  x: b.x + (p % 2) * 5,
-                  y: b.y + (p > 1 ? 5 : 0),
-                  size: pSize,
-                  vx: (Math.random() - 0.5) * 280,
-                  vy: -60 - Math.random() * 220,
-                  life: 1,
-                  color: col,
-                  glow: false,
-                });
-              }
-            }
-          }
-        }
+        frameCtx.save();
+        frameCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        frameCtx.globalCompositeOperation = "destination-out";
+        const maskGrad = frameCtx.createRadialGradient(cx, cy, holeInner, cx, cy, holeOuter);
+        maskGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
+        maskGrad.addColorStop(0.52, "rgba(0, 0, 0, 0.72)");
+        maskGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        frameCtx.fillStyle = maskGrad;
+        frameCtx.fillRect(0, 0, width, height);
+        frameCtx.restore();
 
-        // Sparkle bursts
-        const burstFactor = dissTime / T_DISSOLVE_DUR;
-        for (let i = 0; i < sparkles.length; i++) {
-          const sp = sparkles[i]!;
-          if (sp.burstDone) continue;
-          const distRatio =
-            Math.hypot(sp.x - width * 0.5, sp.y - height * 0.5) / Math.hypot(width, height);
-          if (burstFactor > distRatio * 0.65) {
-            sp.burstDone = true;
-            const n = Math.min(10, Math.floor(4 + sp.size / 6));
-            for (let j = 0; j < n; j++) {
-              if (particles.length >= 820) break;
-              particles.push({
-                x: sp.x,
-                y: sp.y,
-                size: 2 + Math.random() * 3,
-                vx: (Math.random() - 0.5) * 260,
-                vy: -80 - Math.random() * 200,
-                life: 0.9,
-                color: j % 2 === 0 ? "#ffffff" : "#ff8d96",
-                glow: true,
-              });
-            }
-          }
-        }
-
-        // Render remnant + glitches + falling pixels
+        // Composite onto display canvas with silky global fade
+        const veilAlpha = Math.max(0, 1 - Math.pow(eased, 1.35));
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(remCanvas, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = veilAlpha;
+        ctx.drawImage(frameCanvas, 0, 0);
 
-        if (dissTime < T_DISSOLVE_DUR * 0.6) {
-          for (let g = 0; g < 3; g++) {
-            const bandH = Math.round((6 + Math.random() * 26) * dpr);
-            const bandY = Math.floor(Math.random() * Math.max(1, canvas.height - bandH));
-            const shift = Math.round(
-              (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 40) * dpr,
-            );
-            ctx.drawImage(
-              remCanvas,
-              0,
-              bandY,
-              canvas.width,
-              bandH,
-              shift,
-              bandY,
-              canvas.width,
-              bandH,
-            );
-          }
-        }
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const pt = particles[i]!;
-          pt.vy += 900 * rawDt * SPEED;
-          pt.x += pt.vx * rawDt * SPEED;
-          pt.y += pt.vy * rawDt * SPEED;
-          pt.life -= rawDt * SPEED;
-          if (pt.life <= 0) {
-            particles.splice(i, 1);
-            continue;
-          }
+        // Delicate expanding optical iris hairline ring tracing the aperture opening
+        const ringAlpha = Math.sin(exitP * Math.PI) * 0.42;
+        if (ringAlpha > 0.01) {
           ctx.save();
-          ctx.globalAlpha = Math.max(0, pt.life);
-          ctx.fillStyle = pt.color;
-          if (pt.glow) {
-            ctx.shadowColor = pt.color;
-            ctx.shadowBlur = 8;
-          }
-          ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.globalAlpha = ringAlpha;
+          const irisR = Math.max(8, diag * 0.96 * ringEase);
+          const ringInner = Math.max(0, irisR - 22);
+          const ringOuter = Math.max(ringInner + 1, irisR + 22);
+          const ringGrad = ctx.createRadialGradient(cx, cy, ringInner, cx, cy, ringOuter);
+          ringGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
+          ringGrad.addColorStop(0.5, "rgba(255, 190, 198, 0.75)");
+          ringGrad.addColorStop(0.7, "rgba(217, 31, 44, 0.38)");
+          ringGrad.addColorStop(1, "rgba(217, 31, 44, 0)");
+          ctx.strokeStyle = ringGrad;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
 
-        if (dissTime >= T_DISSOLVE_DUR && particles.length === 0) {
+        // Smooth container backdrop dissolve from soft optical haze to crystal clarity
+        const container = containerRef.current;
+        if (container) {
+          const hazeBlur = (1 - eased) * 14 * Math.min(1, exitP * 4);
+          container.style.backdropFilter =
+            hazeBlur > 0.2 ? `blur(${hazeBlur.toFixed(1)}px)` : "none";
+          (
+            container.style as CSSStyleDeclaration & { webkitBackdropFilter?: string }
+          ).webkitBackdropFilter = hazeBlur > 0.2 ? `blur(${hazeBlur.toFixed(1)}px)` : "none";
+        }
+
+        if (exitP >= 1) {
           finished = true;
           if (!loadedEventSent) {
             window.dispatchEvent(new CustomEvent("iridium:intro-loaded"));
@@ -763,30 +645,18 @@ export function IntroSequence({ onComplete }: IntroSequenceProps) {
       finished = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("pointerdown", onKeyOrPointerSkip, true);
-      window.removeEventListener("keydown", onKeyOrPointerSkip, true);
     };
   }, []);
 
   return (
     <div
-      className={`fixed inset-0 z-[100] ${
-        closing ? "pointer-events-none bg-transparent" : "bg-[#070809]"
+      ref={containerRef}
+      className={`fixed inset-0 z-[100] cursor-none select-none ${
+        closing ? "pointer-events-none bg-transparent" : "pointer-events-auto bg-[#070809]"
       }`}
       aria-label="Initializing Iridium"
     >
-      <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />
-
-      {!closing && (
-        <button
-          type="button"
-          data-skip-btn="true"
-          onClick={() => skipTriggerRef.current()}
-          className="liquid-glass liquid-glass-refract liquid-squish fixed right-5 bottom-6 z-[101] rounded-full px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#F5F5F5] transition hover:text-white"
-        >
-          Skip intro
-        </button>
-      )}
+      <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full cursor-none" />
     </div>
   );
 }

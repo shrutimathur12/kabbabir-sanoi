@@ -31,6 +31,12 @@ export function BrandTicker() {
   const primaryLoop = [...PRIMARY_PHRASES, ...PRIMARY_PHRASES, ...PRIMARY_PHRASES];
   const secondaryLoop = [...SECONDARY_PHRASES, ...SECONDARY_PHRASES, ...SECONDARY_PHRASES];
 
+  const triggerPhrasePulse = (phrase: string) => {
+    window.dispatchEvent(new CustomEvent("iridium:scene-pulse"));
+    window.dispatchEvent(new CustomEvent("iridium:scatter-sky"));
+    window.dispatchEvent(new CustomEvent("iridium:toast", { detail: { message: phrase } }));
+  };
+
   return (
     <section
       aria-label="Iridium engineering principles"
@@ -53,9 +59,13 @@ export function BrandTicker() {
           <div className="iridium-ticker-track items-center gap-8 sm:gap-12">
             {primaryLoop.map((phrase, idx) => (
               <div key={`${phrase}-${idx}`} className="flex shrink-0 items-center gap-8 sm:gap-12">
-                <span className="font-display text-xs font-bold uppercase tracking-[0.26em] text-[#F5F5F5] sm:text-sm">
+                <button
+                  type="button"
+                  onClick={() => triggerPhrasePulse(phrase)}
+                  className="font-display text-xs font-bold uppercase tracking-[0.26em] text-[#F5F5F5] transition-all duration-200 hover:scale-105 hover:text-sky-200 hover:[text-shadow:0_0_16px_rgba(125,211,252,0.75)] sm:text-sm"
+                >
                   {phrase}
-                </span>
+                </button>
                 <span className="size-1.5 rotate-45 bg-[#D91F2C]" aria-hidden="true" />
               </div>
             ))}
@@ -75,9 +85,13 @@ export function BrandTicker() {
           <div className="iridium-ticker-track-rev items-center gap-8 sm:gap-12">
             {secondaryLoop.map((phrase, idx) => (
               <div key={`${phrase}-${idx}`} className="flex shrink-0 items-center gap-8 sm:gap-12">
-                <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#A0A3A8]">
+                <button
+                  type="button"
+                  onClick={() => triggerPhrasePulse(phrase)}
+                  className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#A0A3A8] transition-colors hover:text-white"
+                >
                   {phrase}
-                </span>
+                </button>
                 <span className="size-1 rounded-full bg-white/30" aria-hidden="true" />
               </div>
             ))}
